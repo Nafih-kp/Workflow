@@ -1,24 +1,38 @@
-import logo from './logo.svg';
+// src/App.js
+import React from 'react';
+import { BrowserRouter as Router, Route, Routes, Link } from 'react-router-dom';
 import './App.css';
+import Dashboard from './components/Dashboard';
+import Tasks from './components/Tasks';
+import Team from './components/Team';
+import Login from './components/Login';
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <Router>
+      <div className="app">
+        <nav className="sidebar">
+          <div className="logo-container">
+            <h1 className="logo">WorkFlow</h1>
+          </div>
+          <ul className="nav-links">
+            <li><Link to="/" className="nav-link">Dashboard</Link></li>
+            <li><Link to="/tasks" className="nav-link">Tasks</Link></li>
+            <li><Link to="/team" className="nav-link">Team</Link></li>
+            <li><Link to="/login" className="nav-link">Login</Link></li>
+          </ul>
+        </nav>
+
+        <div className="main-content">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="/team" element={<Team />} />
+            <Route path="/login" element={<Login />} />
+          </Routes>
+        </div>
+      </div>
+    </Router>
   );
 }
 
