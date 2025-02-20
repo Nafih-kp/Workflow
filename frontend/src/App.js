@@ -16,10 +16,15 @@ function App() {
             <h1 className="logo">WorkFlow</h1>
           </div>
           <ul className="nav-links">
-            <li><Link to="/" className="nav-link">Dashboard</Link></li>
+            <li><Link to="/" className="nav-link">Whiteboard</Link></li>
             <li><Link to="/tasks" className="nav-link">Tasks</Link></li>
             <li><Link to="/team" className="nav-link">Team</Link></li>
+            <li><Link to="/login" className="nav-link">Calender</Link></li>
+            <li><Link to="/login" className="nav-link">Chat</Link></li>
+            <li><Link to="/login" className="nav-link">Meetings</Link></li>
+            <li><Link to="/login" className="nav-link">Docs</Link></li>
             <li><Link to="/login" className="nav-link">Login</Link></li>
+            
           </ul>
         </nav>
 
