@@ -128,6 +128,8 @@
 .stat-card.expanded {
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
   transform: translateY(-5px);
+  z-index: 100; /* Lower than preview modal */
+  position: relative;
 }
 
 .form-group {
@@ -176,3 +178,106 @@ textarea {
   flex-direction: column;
   gap: 15px;
 }
+
+/* Add these new styles */
+.datetime-picker {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.datetime-picker input[type="datetime-local"] {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+}
+
+.rich-text-toolbar {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.rich-text-toolbar button {
+  padding: 5px 10px;
+  border: 1px solid #ddd;
+  background: white;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.rich-text-editor {
+  border: 1px solid #ced4da;
+  padding: 8px;
+  min-height: 100px;
+  max-height: 200px;
+  overflow-y: auto;
+  border-radius: 4px;
+}
+
+.preview-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000; /* Higher than expanded card's z-index */
+}
+
+.preview-content {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  max-width: 500px;
+  width: 90%;
+}
+
+.error {
+  border-color: #dc3545 !important;
+}
+
+.error-message {
+  color: #dc3545;
+  font-size: 0.8rem;
+  margin-top: 5px;
+  display: block;
+}
+
+.required {
+  color: #dc3545;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.preview-btn {
+  background: #ffc107;
+  color: black;
+}
+
+/* Duration display styling */
+.preview-content strong {
+  color: #495057;
+  margin-right: 10px;
+}
+
+/* Rich text content styling */
+.preview-content ul,
+.preview-content ol {
+  margin-left: 20px;
+}
+/* Add these new CSS classes to your Dashboard.css */
+.error { border-color: #ff4444 !important; }
+.error-message { color: #ff4444; font-size: 0.875rem; }
+.required { color: #ff4444; }
+.rich-text-toolbar { /* ... */ }
+.preview-modal { /* ... */ }
+/* (Use the full CSS from previous answer) */

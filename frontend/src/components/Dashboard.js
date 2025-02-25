@@ -1,5 +1,5 @@
 // src/components/Dashboard.js
-import React, { useState } from 'react';
+import React, { useState , useRef } from 'react';
 import './Dashboard.css';
 
 const Dashboard = () => {
@@ -9,35 +9,54 @@ const Dashboard = () => {
       isPublic: true, 
       selectedTeams: [], 
       task: '',
-      startDate: '',
-      endDate: '',
-      description: ''
+      startDateTime: '',
+      endDateTime: '',
+      description: '',
+      formattedDescription: ''
     },
     { 
       isPublic: true, 
       selectedTeams: [], 
       task: '',
-      startDate: '',
-      endDate: '',
-      description: ''
+      startDateTime: '',
+      endDateTime: '',
+      description: '',
+      formattedDescription: ''
     },
     { 
       isPublic: true, 
       selectedTeams: [], 
       task: '',
-      startDate: '',
-      endDate: '',
-      description: ''
+      startDateTime: '',
+      endDateTime: '',
+      description: '',
+      formattedDescription: ''
     },
     { 
       isPublic: true, 
       selectedTeams: [], 
       task: '',
-      startDate: '',
-      endDate: '',
-      description: ''
+      startDateTime: '',
+      endDateTime: '',
+      description: '',
+      formattedDescription: ''
     }
   ]);
+  const [previewData, setPreviewData] = useState(null);
+  const [errors, setErrors] = useState({});
+  const descRef = useRef(null);
+
+  const formatText = (command) => {
+    document.execCommand(command, false, null);
+    updateDescription();
+  };
+  
+  const updateDescription = () => {
+    const content = descRef.current.innerHTML;
+    setProjects(prev => prev.map((proj, i) => 
+      i === expandedIndex ? { ...proj, formattedDescription: content } : proj
+    ));
+  };
 
   const toggleExpand = (index) => {
     setExpandedIndex(expandedIndex === index ? null : index);
@@ -76,17 +95,38 @@ const Dashboard = () => {
     ));
   };
 
-  const handleDescriptionChange = (index, value) => {
-    setProjects(prev => prev.map((proj, i) => 
-      i === index ? { ...proj, description: value } : proj
-    ));
+ 
+
+  const validateProject = (index) => {
+    const newErrors = {};
+    const project = projects[index];
+    
+    if (!project.task.trim()) newErrors.task = 'Task name is required';
+    if (!project.startDateTime) newErrors.startDateTime = 'Start date is required';
+    if (!project.endDateTime) newErrors.endDateTime = 'End date is required';
+    if (project.startDateTime && project.endDateTime && 
+        new Date(project.startDateTime) >= new Date(project.endDateTime)) {
+      newErrors.dateRange = 'End date must be after start date';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleConfirm = (index) => {
-    // Add your confirmation logic here
-    console.log("Project saved:", projects[index]);
-    setExpandedIndex(null);
-  };
+  if (!validateProject(index)) return;
+  console.log("Project saved:", projects[index]);
+  setExpandedIndex(null);
+};
+
+const handlePreview = (index) => {
+  if (validateProject(index)) {
+    setExpandedIndex(null); // Close the expanded card
+    setPreviewData(projects[index]);
+  }
+};
+
+
 
   const stats = [
     { title: '+Add Project' },
@@ -101,6 +141,17 @@ const Dashboard = () => {
   return (
     <div className="dashboard">
       <h2>WhiteBoard</h2>
+      {previewData && (
+      <div className="preview-modal">
+        <div className="preview-content">
+          <h3>{previewData.task}</h3>
+          <p><strong>Status:</strong> {previewData.isPublic ? 'Public' : 'Private'}</p>
+          <p><strong>Duration:</strong> {previewData.startDateTime} to {previewData.endDateTime}</p>
+          <div dangerouslySetInnerHTML={{ __html: previewData.formattedDescription }} />
+          <button onClick={() => setPreviewData(null)}>Close</button>
+        </div>
+      </div>
+    )}
       <div className="stats-container">
         {stats.map((stat, index) => (
           <div 
@@ -125,14 +176,7 @@ const Dashboard = () => {
 
                
 
-                <div className="task-input">
-                  <input
-                    type="text"
-                    placeholder="Enter task name"
-                    value={projects[index].task}
-                    onChange={(e) => handleTaskInput(index, e.target.value)}
-                  />
-                </div>
+                
                 <div className="form-group">
         <label>Task Name:</label>
         <input
@@ -145,34 +189,43 @@ const Dashboard = () => {
 
       {/* Duration Picker */}
       <div className="form-group">
-        <label>Task Duration:</label>
-        <div className="date-picker">
-          <input
-            type="date"
-            value={projects[index].startDate}
-            onChange={(e) => handleDateChange(index, 'startDate', e.target.value)}
-            min={new Date().toISOString().split('T')[0]}
-          />
-          <span>to</span>
-          <input
-            type="date"
-            value={projects[index].endDate}
-            onChange={(e) => handleDateChange(index, 'endDate', e.target.value)}
-            min={projects[index].startDate || new Date().toISOString().split('T')[0]}
-          />
-        </div>
-      </div>
+  <label>Schedule <span className="required">*</span></label>
+  <div className="datetime-picker">
+    <input
+      type="datetime-local"
+      value={projects[index].startDateTime}
+      onChange={(e) => handleDateChange(index, 'startDateTime', e.target.value)}
+      className={errors.startDateTime ? 'error' : ''}
+    />
+    <span>to</span>
+    <input
+      type="datetime-local"
+      value={projects[index].endDateTime}
+      min={projects[index].startDateTime}
+      onChange={(e) => handleDateChange(index, 'endDateTime', e.target.value)}
+      className={errors.endDateTime ? 'error' : ''}
+    />
+  </div>
+  {errors.dateRange && <span className="error-message">{errors.dateRange}</span>}
+</div>
+
 
       {/* Description Textarea */}
       <div className="form-group">
-        <label>Task Description:</label>
-        <textarea
-          value={projects[index].description}
-          onChange={(e) => handleDescriptionChange(index, e.target.value)}
-          placeholder="Enter detailed description..."
-          rows="4"
-        />
-      </div>
+  <label>Description</label>
+  <div className="rich-text-toolbar">
+    <button onClick={() => formatText('bold')}>B</button>
+    <button onClick={() => formatText('italic')}>I</button>
+    <button onClick={() => formatText('underline')}>U</button>
+  </div>
+  <div
+    ref={descRef}
+    className="rich-text-editor"
+    contentEditable
+    onInput={updateDescription}
+    dangerouslySetInnerHTML={{ __html: projects[index].formattedDescription }}
+  />
+</div>
       {!projects[index].isPublic && (
                   <div className="team-sidebar">
                     <h4>Select Teams:</h4>
@@ -188,12 +241,14 @@ const Dashboard = () => {
                     ))}
                   </div>
                 )}
-                <button 
-                  className="confirm-btn"
-                  onClick={() => handleConfirm(index)}
-                >
-                  OK
+                <div className="action-buttons">
+                <button className="preview-btn" onClick={() => handlePreview(index)}>
+                  Preview
                 </button>
+                <button className="confirm-btn" onClick={() => handleConfirm(index)}>
+                  Confirm
+                </button>
+              </div>
               </div>
             )}
           </div>
