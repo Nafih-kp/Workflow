@@ -6,6 +6,7 @@ import Dashboard from './components/Dashboard';
 import Tasks from './components/Tasks';
 import Team from './components/Team';
 import Login from './components/Login';
+import Chat from './components/Chat';
 
 function App() {
   return (
@@ -20,7 +21,7 @@ function App() {
             <li><Link to="/tasks" className="nav-link">Status</Link></li>
           
             <li><Link to="/login" className="nav-link">Calender</Link></li>
-            <li><Link to="/login" className="nav-link">Chat</Link></li>
+            <li><Link to="/chat" className="nav-link">Chat</Link></li>
             <li><Link to="/team" className="nav-link">BrainStorm</Link></li>
             <li><Link to="/login" className="nav-link">Docs</Link></li>
             <li><Link to="/login" className="nav-link">Profile</Link></li>
@@ -34,6 +35,7 @@ function App() {
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/team" element={<Team />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/chat" element={<Chat />} />
           </Routes>
         </div>
       </div>
