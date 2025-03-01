@@ -1,85 +1,98 @@
-import "./Login.css";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import "../components/Login.css";
 
 const Login = ({ onLogin }) => {
-  const [isSignup, setIsSignup] = useState(false); // Toggle between login and signup
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: ""
+  });
   const [error, setError] = useState("");
   const navigate = useNavigate();
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    try {
-      if (isSignup) {
-        // Signup request
-        const response = await axios.post("http://localhost:5000/api/signup", {
-          username,
-          email,
-          password,
-        });
-        alert("Signup successful! Please log in.");
-        setIsSignup(false); // Switch to login after signup
-      } else {
-        // Login request
-        const response = await axios.post("http://localhost:5000/api/login", {
-          email,
-          password,
-        });
-
-        if (response.data.user) {
-          localStorage.setItem("user", JSON.stringify(response.data.user));
-          onLogin(response.data.user);
-          navigate("/"); // Redirect to Dashboard
-        } else {
-          setError("Invalid email or password.");
-        }
+    if (isSignUp) {
+      // Sign Up Logic
+      if (formData.password !== formData.confirmPassword) {
+        setError("Passwords do not match!");
+        return;
       }
-    } catch (error) {
-      setError("Error: " + (error.response?.data?.message || "Something went wrong"));
+      try {
+        const response = await axios.post("http://localhost:5000/api/signup", formData);
+        if (response.data.success) {
+          alert("Sign up successful! Please log in.");
+          setIsSignUp(false);
+        } else {
+          setError("Sign up failed!");
+        }
+      } catch (error) {
+        setError("Error signing up!");
+      }
+    } else {
+      // Login Logic
+      try {
+        const response = await axios.post("http://localhost:5000/api/login", {
+          email: formData.email,
+          password: formData.password
+        });
+        if (response.data.user) {
+          onLogin(response.data.user);
+          navigate("/");
+        } else {
+          setError("Invalid credentials");
+        }
+      } catch (error) {
+        setError("Login failed. Please try again.");
+      }
     }
   };
 
   return (
     <div className="login-container">
-      <h2>{isSignup ? "Sign Up for TeamFlow" : "Login to TeamFlow"}</h2>
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      <h1 className="workflow-text">WorkFlow</h1>
+      <h2>{isSignUp ? "Create your account" : "Sign in"}</h2>
+      <p className="subtitle">{isSignUp ? "Sign up for WorkFlow" : "Use your WorkFlow account"}</p>
+      {error && <p className="error-message">{error}</p>}
+      
       <form onSubmit={handleSubmit}>
-        {isSignup && (
-          <input
-            type="text"
-            placeholder="Username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
+        {isSignUp && (
+          <div className="input-group">
+            <label>Name</label>
+            <input type="text" name="name" value={formData.name} onChange={handleChange} required />
+          </div>
         )}
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <button type="submit" className="primary-button">
-          {isSignup ? "Sign Up" : "Login"}
-        </button>
+        <div className="input-group">
+          <label>Email</label>
+          <input type="email" name="email" value={formData.email} onChange={handleChange} required />
+        </div>
+        <div className="input-group">
+          <label>Password</label>
+          <input type="password" name="password" value={formData.password} onChange={handleChange} required />
+        </div>
+        {isSignUp && (
+          <div className="input-group">
+            <label>Confirm Password</label>
+            <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required />
+          </div>
+        )}
+        <button type="submit" className="primary-button">{isSignUp ? "Sign Up" : "Next"}</button>
       </form>
-      <p onClick={() => setIsSignup(!isSignup)} style={{ cursor: "pointer", color: "blue" }}>
-        {isSignup ? "Already have an account? Log in" : "Don't have an account? Sign up"}
-      </p>
+      
+      <p className="or-separator">OR</p>
+      <button className="secondary-button" onClick={() => setIsSignUp(!isSignUp)}>
+        {isSignUp ? "Already have an account? Sign in" : "Create account"}
+      </button>
     </div>
   );
 };
