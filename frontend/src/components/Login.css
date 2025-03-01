@@ -1,66 +1,121 @@
-/* General container */
+/* Centered container */
 .login-container {
-    width: 100%;
-    max-width: 400px;
-    margin: 100px auto;
-    padding: 20px;
-    background-color: #ffffff;
-    border-radius: 10px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    text-align: center;
+  width: 100%;
+  max-width: 450px;
+  margin: 80px auto;
+  padding: 40px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
+  text-align: center;
+  font-family: "Roboto", sans-serif;
+}
+
+/* Stylish WorkFlow text */
+.workflow-text {
+  font-size: 32px;
+  font-weight: bold;
+  color: #1a73e8;
+  margin-bottom: 10px;
+  letter-spacing: 1px;
+}
+
+/* Heading */
+.login-container h2 {
+  font-size: 24px;
+  font-weight: 500;
+  color: #202124;
+  margin-bottom: 5px;
+}
+
+/* Subtitle */
+.subtitle {
+  font-size: 14px;
+  color: #5f6368;
+  margin-bottom: 20px;
+}
+
+/* Input group */
+.input-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+/* Labels */
+.input-group label {
+  font-size: 14px;
+  font-weight: bold;
+  color: #5f6368;
+  margin-bottom: 6px;
+}
+
+/* Input fields */
+.input-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  font-size: 16px;
+  transition: border-color 0.3s ease;
+}
+
+.input-group input:focus {
+  border-color: #1a73e8;
+  outline: none;
+  box-shadow: 0px 0px 4px rgba(26, 115, 232, 0.3);
+}
+
+/* Primary button */
+.primary-button {
+  width: 100%;
+  padding: 12px;
+  background-color: #1a73e8;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s ease-in-out;
+  margin-top: 10px;
+}
+
+.primary-button:hover {
+  background-color: #174ea6;
+}
+
+/* "Or" separator */
+.or-separator {
+  margin: 20px 0;
+  font-size: 14px;
+  color: #5f6368;
+  font-weight: bold;
+}
+
+/* Sign-up button */
+.secondary-button {
+  width: 100%;
+  padding: 12px;
+  background: none;
+  border: 1px solid #1a73e8;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #1a73e8;
+  cursor: pointer;
+  transition: 0.3s ease-in-out;
+  margin-top: 10px;
+}
+
+.secondary-button:hover {
+  background: #e8f0fe;
+}
+
+/* Responsive design */
+@media (max-width: 500px) {
+  .login-container {
+    width: 90%;
   }
-  
-  /* Heading */
-  .login-container h2 {
-    font-size: 24px;
-    margin-bottom: 20px;
-    color: #333;
-  }
-  
-  /* Input fields */
-  .login-container input {
-    width: 100%;
-    padding: 10px;
-    margin: 10px 0;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    font-size: 16px;
-  }
-  
-  /* Login & Sign-up Button */
-  .primary-button {
-    width: 100%;
-    background-color: #007bff;
-    color: white;
-    border: none;
-    padding: 12px;
-    font-size: 16px;
-    border-radius: 5px;
-    cursor: pointer;
-    margin-top: 10px;
-    transition: background 0.3s ease-in-out;
-  }
-  
-  .primary-button:hover {
-    background-color: #0056b3;
-  }
-  
-  /* Error message */
-  .login-container p {
-    color: red;
-    font-size: 14px;
-  }
-  
-  /* Sign-up link */
-  .login-container p[style*="cursor"] {
-    font-size: 14px;
-    margin-top: 10px;
-    color: #007bff;
-    cursor: pointer;
-    text-decoration: underline;
-  }
-  
-  .login-container p[style*="cursor"]:hover {
-    color: #0056b3;
-  }
-  
+}
