@@ -41,6 +41,7 @@
   flex-direction: column;
   align-items: flex-start;
   margin-bottom: 20px;
+  width: 100%;
 }
 
 /* Labels */
@@ -118,4 +119,9 @@
   .login-container {
     width: 90%;
   }
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px; /* Adds spacing between form elements */
 }
