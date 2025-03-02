@@ -282,7 +282,6 @@ const Chat = ({ projectId, userId, isTeamLeader, onLogout }) => {
   return (
     <div className="chat-container">
       <h2>Project Group Chats</h2>
-      <button className="logout-button" onClick={onLogout}>Logout</button>
 
       {/* Team Leader Options */}
       {isTeamLeader && (

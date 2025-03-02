@@ -70,20 +70,6 @@
   background-color: #f5f5f5;
 }
 
-.logout-button {
-  align-self: flex-end;
-  padding: 10px 20px;
-  background-color: #ff4d4d;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.logout-button:hover {
-  background-color: #ff1a1a;
-}
-
 /* Team Leader Options */
 .team-leader-options {
   margin-bottom: 20px;
