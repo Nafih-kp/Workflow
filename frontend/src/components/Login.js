@@ -230,7 +230,7 @@ const Login = ({ onLogin }) => {
           </div>
         )}
         <button type="submit" className="primary-button">
-          {isSignUp ? "Sign Up" : "Next"}
+          {isSignUp ? "Sign Up" : "Sign In"}
         </button>
       </form>
 
