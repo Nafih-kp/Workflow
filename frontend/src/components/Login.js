@@ -1,105 +1,3 @@
-/*import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
-//import "../components/Login.css";
-import "./Login.css";
-
-const Login = ({ onLogin }) => {
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: ""
-  });
-  const [error, setError] = useState("");
-  const navigate = useNavigate();
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    if (isSignUp) {
-      // Sign Up Logic
-      if (formData.password !== formData.confirmPassword) {
-        setError("Passwords do not match!");
-        return;
-      }
-      try {
-        const response = await axios.post("http://localhost:5000/api/signup", formData);
-        if (response.data.success) {
-          alert("Sign up successful! Please log in.");
-          setIsSignUp(false);
-        } else {
-          setError("Sign up failed!");
-        }
-      } catch (error) {
-        setError("Error signing up!");
-      }
-    } else {
-      // Login Logic
-      try {
-        const response = await axios.post("http://localhost:5000/api/login", {
-          email: formData.email,
-          password: formData.password
-        });
-        if (response.data.user) {
-          onLogin(response.data.user);
-          navigate("/");
-        } else {
-          setError("Invalid credentials");
-        }
-      } catch (error) {
-        setError("Login failed. Please try again.");
-      }
-    }
-  };
-
-  return (
-    <div className="login-container">
-      <h1 className="workflow-text">WorkFlow</h1>
-      <h2>{isSignUp ? "Create your account" : "Sign in"}</h2>
-      <p className="subtitle">{isSignUp ? "Sign up for WorkFlow" : "Use your WorkFlow account"}</p>
-      {error && <p className="error-message">{error}</p>}
-      
-      <form onSubmit={handleSubmit}>
-        {isSignUp && (
-          <div className="input-group">
-            <label>Name</label>
-            <input type="text" name="name" value={formData.name} onChange={handleChange} required />
-          </div>
-        )}
-        <div className="input-group">
-          <label>Email</label>
-          <input type="email" name="email" value={formData.email} onChange={handleChange} required />
-        </div>
-        <div className="input-group">
-          <label>Password</label>
-          <input type="password" name="password" value={formData.password} onChange={handleChange} required />
-        </div>
-        {isSignUp && (
-          <div className="input-group">
-            <label>Confirm Password</label>
-            <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required />
-          </div>
-        )}
-        <button type="submit" className="primary-button">{isSignUp ? "Sign Up" : "Next"}</button>
-      </form>
-      
-      <p className="or-separator">OR</p>
-      <button className="secondary-button" onClick={() => setIsSignUp(!isSignUp)}>
-        {isSignUp ? "Already have an account? Sign in" : "Create account"}
-      </button>
-    </div>
-  );
-};
-
-export default Login;*/
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -112,6 +10,7 @@ const Login = ({ onLogin }) => {
     email: "",
     password: "",
     confirmPassword: "",
+    role: "employee",
   });
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -125,7 +24,6 @@ const Login = ({ onLogin }) => {
     setError("");
 
     if (isSignUp) {
-      // Sign Up Logic
       if (formData.password !== formData.confirmPassword) {
         setError("Passwords do not match!");
         return;
@@ -139,15 +37,14 @@ const Login = ({ onLogin }) => {
             username: formData.name,
             email: formData.email,
             password: formData.password,
+            role: formData.role,
           }),
         });
 
         const data = await response.json();
-        console.log("Signup response:", data);
-
         if (response.ok) {
           alert("Signup successful! Please log in.");
-          setIsSignUp(false); // Switch back to login form
+          setIsSignUp(false);
         } else {
           setError(data.message || "Signup failed!");
         }
@@ -156,7 +53,6 @@ const Login = ({ onLogin }) => {
         setError("Error signing up. Please try again.");
       }
     } else {
-      // Login Logic
       try {
         const response = await axios.post("http://localhost:5000/api/login", {
           email: formData.email,
@@ -176,71 +72,112 @@ const Login = ({ onLogin }) => {
   };
 
   return (
-    <div className="login-container">
-      <h1 className="workflow-text">WorkFlow</h1>
-      <h2>{isSignUp ? "Create your account" : "Sign in"}</h2>
-      <p className="subtitle">
-        {isSignUp ? "Sign up for WorkFlow" : "Use your WorkFlow account"}
-      </p>
-      {error && <p className="error-message">{error}</p>}
-
-      <form onSubmit={handleSubmit}>
-        {isSignUp && (
-          <div className="input-group">
-            <label>Name</label>
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              required
-            />
+    <div className="landing-page">
+      {/* Introduction Section */}
+      <div className="intro-section">
+        <h1 className="app-title">WorkFlow</h1>
+        <h2 className="app-tagline">Streamline Your Work, Amplify Your Productivity</h2>
+        <div className="features-list">
+          <div className="feature-card">
+            <h3>🚀 Efficient Task Management</h3>
+            <p>Organize and prioritize tasks with ease using our intuitive system.</p>
           </div>
-        )}
-        <div className="input-group">
-          <label>Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div className="input-group">
-          <label>Password</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-          />
-        </div>
-        {isSignUp && (
-          <div className="input-group">
-            <label>Confirm Password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              required
-            />
+          <div className="feature-card">
+            <h3>🤝 Team Collaboration</h3>
+            <p>Work seamlessly with your team through shared projects and real-time updates.</p>
           </div>
-        )}
-        <button type="submit" className="primary-button">
-          {isSignUp ? "Sign Up" : "Sign In"}
-        </button>
-      </form>
+          <div className="feature-card">
+            <h3>📊 Data-Driven Insights</h3>
+            <p>Track progress and performance with comprehensive analytics.</p>
+          </div>
+        </div>
+        <div className="testimonial">
+          <p>"WorkFlow has transformed how our team operates. Highly recommended!"</p>
+          <p>- Sarah T., Project Manager</p>
+        </div>
+      </div>
 
-      <p className="or-separator">OR</p>
-      <button
-        className="secondary-button"
-        onClick={() => setIsSignUp(!isSignUp)}
-      >
-        {isSignUp ? "Already have an account? Sign in" : "Create account"}
-      </button>
+      {/* Login/Signup Section */}
+      <div className="auth-container">
+        <div className="auth-box">
+          <h2>{isSignUp ? "Create your account" : "Sign in"}</h2>
+          <p className="subtitle">
+            {isSignUp ? "Join WorkFlow today" : "Welcome back to WorkFlow"}
+          </p>
+          {error && <p className="error-message">{error}</p>}
+
+          <form onSubmit={handleSubmit}>
+            {isSignUp && (
+              <>
+                <div className="input-group">
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="Full Name"
+                    required
+                  />
+                </div>
+                <div className="input-group">
+                  <select name="role" value={formData.role} onChange={handleChange}>
+                    <option value="admin">Admin</option>
+                    <option value="hr">HR</option>
+                    <option value="employee">Employee</option>
+                  </select>
+                </div>
+              </>
+            )}
+
+            <div className="input-group">
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="Email Address"
+                required
+              />
+            </div>
+            <div className="input-group">
+              <input
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="Password"
+                required
+              />
+            </div>
+
+            {isSignUp && (
+              <div className="input-group">
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  placeholder="Confirm Password"
+                  required
+                />
+              </div>
+            )}
+
+            <button type="submit" className="primary-button">
+              {isSignUp ? "Sign Up" : "Sign In"}
+            </button>
+          </form>
+
+          <div className="auth-footer">
+            <button
+              className="toggle-auth"
+              onClick={() => setIsSignUp(!isSignUp)}
+            >
+              {isSignUp ? "Already have an account? Sign in" : "Create account"}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

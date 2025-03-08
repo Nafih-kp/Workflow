@@ -1,105 +1,95 @@
 // src/components/Dashboard.js
-import React, { useState , useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
 import './Dashboard.css';
 
 const Dashboard = () => {
   const [expandedIndex, setExpandedIndex] = useState(null);
-  const [projects, setProjects] = useState([
-    { 
-      isPublic: true, 
-      selectedTeams: [], 
-      task: '',
-      startDateTime: '',
-      endDateTime: '',
-      description: '',
-      formattedDescription: ''
-    },
-    { 
-      isPublic: true, 
-      selectedTeams: [], 
-      task: '',
-      startDateTime: '',
-      endDateTime: '',
-      description: '',
-      formattedDescription: ''
-    },
-    { 
-      isPublic: true, 
-      selectedTeams: [], 
-      task: '',
-      startDateTime: '',
-      endDateTime: '',
-      description: '',
-      formattedDescription: ''
-    },
-    { 
-      isPublic: true, 
-      selectedTeams: [], 
-      task: '',
-      startDateTime: '',
-      endDateTime: '',
-      description: '',
-      formattedDescription: ''
-    }
-  ]);
-  const [previewData, setPreviewData] = useState(null);
+  const [teams, setTeams] = useState([]);
+  const [projects, setProjects] = useState({});
   const [errors, setErrors] = useState({});
-  const descRef = useRef(null);
-
-  const formatText = (command) => {
-    document.execCommand(command, false, null);
-    updateDescription();
-  };
+  const descRefs = useRef({});
   
-  const updateDescription = () => {
-    const content = descRef.current.innerHTML;
-    setProjects(prev => prev.map((proj, i) => 
-      i === expandedIndex ? { ...proj, formattedDescription: content } : proj
-    ));
+
+  // Fetch teams and initialize projects
+  useEffect(() => {
+    axios.get("http://localhost:5000/api/teams")
+      .then((response) => {
+        setTeams(response.data);
+        const initialProjects = response.data.reduce((acc, team) => ({
+          ...acc,
+          [team.id]: {
+            task: '',
+            startDateTime: '',
+            endDateTime: '',
+            description: '',
+            formattedDescription: '',
+            priority: 'medium' // Default priority
+          }
+        }), {});
+        setProjects(initialProjects);
+      })
+      .catch((error) => console.error("Error fetching teams:", error));
+  }, []);
+
+  // Rich text formatting functions
+  const formatText = (teamId, command) => {
+    const div = descRefs.current[teamId];
+    if (div) {
+      div.focus();
+      document.execCommand(command, false, null);
+      const event = new Event('input', { bubbles: true });
+      div.dispatchEvent(event);
+    }
   };
 
-  const toggleExpand = (index) => {
-    setExpandedIndex(expandedIndex === index ? null : index);
-  };
+  const updateDescription = (teamId, content) => {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    const div = descRefs.current[teamId];
+    const cursorPosition = selection.anchorOffset;
 
-  const togglePrivacy = (index) => {
-    setProjects(prev => prev.map((proj, i) => 
-      i === index ? { ...proj, isPublic: !proj.isPublic } : proj
-    ));
-  };
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], formattedDescription: content }
+    }));
 
-  const handleTeamSelect = (index, team) => {
-    setProjects(prev => prev.map((proj, i) => {
-      if (i === index) {
-        const teams = proj.selectedTeams.includes(team)
-          ? proj.selectedTeams.filter(t => t !== team)
-          : [...proj.selectedTeams, team];
-        return { ...proj, selectedTeams: teams };
+    setTimeout(() => {
+      if (div.childNodes.length > 0) {
+        range.setStart(div.childNodes[0], Math.min(cursorPosition, div.childNodes[0].length));
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
       }
-      return proj;
+    }, 0);
+  };
+
+  // Form handlers
+  const handleTaskInput = (teamId, value) => {
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], task: value }
     }));
   };
 
-  const handleTaskInput = (index, value) => {
-    setProjects(prev => prev.map((proj, i) => 
-      i === index ? { ...proj, task: value } : proj
-    ));
+  const handleDateChange = (teamId, field, value) => {
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], [field]: value }
+    }));
   };
 
-
-
-  // Add these new handlers
-  const handleDateChange = (index, field, value) => {
-    setProjects(prev => prev.map((proj, i) => 
-      i === index ? { ...proj, [field]: value } : proj
-    ));
+  const handlePriorityChange = (teamId, value) => {
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], priority: value }
+    }));
   };
 
- 
-
-  const validateProject = (index) => {
+  // Validation
+  const validateProject = (teamId) => {
     const newErrors = {};
-    const project = projects[index];
+    const project = projects[teamId];
     
     if (!project.task.trim()) newErrors.task = 'Task name is required';
     if (!project.startDateTime) newErrors.startDateTime = 'Start date is required';
@@ -109,146 +99,106 @@ const Dashboard = () => {
       newErrors.dateRange = 'End date must be after start date';
     }
     
-    setErrors(newErrors);
+    setErrors(prev => ({ ...prev, [teamId]: newErrors }));
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleConfirm = (index) => {
-  if (!validateProject(index)) return;
-  console.log("Project saved:", projects[index]);
-  setExpandedIndex(null);
-};
-
-const handlePreview = (index) => {
-  if (validateProject(index)) {
-    setExpandedIndex(null); // Close the expanded card
-    setPreviewData(projects[index]);
-  }
-};
-
-
-
-  const stats = [
-    { title: '+Add Project' },
-    { title: '+Add Project' },
-    { title: '+Add Project' },
-    { title: '+Add Project' }
-  ];
-
-  // Sample team data
-  const teams = ['Team 1', 'Team 2', 'Team 3', 'Team 4'];
+  // Confirm action
+  const handleConfirm = (teamId) => {
+    if (!validateProject(teamId)) return;
+    console.log("Project saved:", teamId, projects[teamId]);
+    setExpandedIndex(null);
+  };
 
   return (
     <div className="dashboard">
       <h2>WhiteBoard</h2>
-      {previewData && (
-      <div className="preview-modal">
-        <div className="preview-content">
-          <h3>{previewData.task}</h3>
-          <p><strong>Status:</strong> {previewData.isPublic ? 'Public' : 'Private'}</p>
-          <p><strong>Duration:</strong> {previewData.startDateTime} to {previewData.endDateTime}</p>
-          <div dangerouslySetInnerHTML={{ __html: previewData.formattedDescription }} />
-          <button onClick={() => setPreviewData(null)}>Close</button>
-        </div>
-      </div>
-    )}
+
       <div className="stats-container">
-        {stats.map((stat, index) => (
+        {teams.map(team => (
           <div 
-            className={`stat-card ${expandedIndex === index ? 'expanded' : ''}`} 
-            key={index}
+            className={`stat-card ${expandedIndex === team.id ? 'expanded' : ''}`} 
+            key={team.id}
           >
-            <button className="add-project-btn" onClick={() => toggleExpand(index)}>
-              {stat.title}
+            <h3>{team.team_name}</h3>
+            <button 
+              className="add-project-btn" 
+              onClick={() => setExpandedIndex(expandedIndex === team.id ? null : team.id)}
+            >
+              + Add Project
             </button>
-            
-            {expandedIndex === index && (
+
+            {expandedIndex === team.id && (
               <div className="project-popup">
-                <div className="privacy-section">
-                  <span>{projects[index].isPublic ? 'Public' : 'Private'}</span>
-                  <button 
-                    className={`toggle-btn ${projects[index].isPublic ? 'on' : 'off'}`}
-                    onClick={() => togglePrivacy(index)}
-                  >
-                    {projects[index].isPublic ? 'PUBLIC' : 'PRIVATE'}
-                  </button>
+                <div className="form-group">
+                  <label>Task Name:</label>
+                  <input
+                    type="text"
+                    value={projects[team.id]?.task || ''}
+                    onChange={(e) => handleTaskInput(team.id, e.target.value)}
+                    placeholder="Enter task name"
+                    className={errors[team.id]?.task ? 'error' : ''}
+                  />
+                  {errors[team.id]?.task && 
+                    <span className="error-message">{errors[team.id].task}</span>}
                 </div>
 
-               
-
-                
                 <div className="form-group">
-        <label>Task Name:</label>
-        <input
-          type="text"
-          value={projects[index].task}
-          onChange={(e) => handleTaskInput(index, e.target.value)}
-          placeholder="Enter task name"
-        />
-      </div>
+                  <label>Priority</label>
+                  <select
+                    value={projects[team.id]?.priority || 'medium'}
+                    onChange={(e) => handlePriorityChange(team.id, e.target.value)}
+                    className="priority-select"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
 
-      {/* Duration Picker */}
-      <div className="form-group">
-  <label>Schedule <span className="required">*</span></label>
-  <div className="datetime-picker">
-    <input
-      type="datetime-local"
-      value={projects[index].startDateTime}
-      onChange={(e) => handleDateChange(index, 'startDateTime', e.target.value)}
-      className={errors.startDateTime ? 'error' : ''}
-    />
-    <span>to</span>
-    <input
-      type="datetime-local"
-      value={projects[index].endDateTime}
-      min={projects[index].startDateTime}
-      onChange={(e) => handleDateChange(index, 'endDateTime', e.target.value)}
-      className={errors.endDateTime ? 'error' : ''}
-    />
-  </div>
-  {errors.dateRange && <span className="error-message">{errors.dateRange}</span>}
-</div>
-
-
-      {/* Description Textarea */}
-      <div className="form-group">
-  <label>Description</label>
-  <div className="rich-text-toolbar">
-    <button onClick={() => formatText('bold')}>B</button>
-    <button onClick={() => formatText('italic')}>I</button>
-    <button onClick={() => formatText('underline')}>U</button>
-  </div>
-  <div
-    ref={descRef}
-    className="rich-text-editor"
-    contentEditable
-    onInput={updateDescription}
-    dangerouslySetInnerHTML={{ __html: projects[index].formattedDescription }}
-  />
-</div>
-      {!projects[index].isPublic && (
-                  <div className="team-sidebar">
-                    <h4>Select Teams:</h4>
-                    {teams.map(team => (
-                      <label key={team} className="team-option">
-                        <input
-                          type="checkbox"
-                          checked={projects[index].selectedTeams.includes(team)}
-                          onChange={() => handleTeamSelect(index, team)}
-                        />
-                        {team}
-                      </label>
-                    ))}
+                <div className="form-group">
+                  <label>Schedule <span className="required">*</span></label>
+                  <div className="datetime-picker">
+                    <input
+                      type="datetime-local"
+                      value={projects[team.id]?.startDateTime || ''}
+                      onChange={(e) => handleDateChange(team.id, 'startDateTime', e.target.value)}
+                      className={errors[team.id]?.startDateTime ? 'error' : ''}
+                    />
+                    <span>to</span>
+                    <input
+                      type="datetime-local"
+                      value={projects[team.id]?.endDateTime || ''}
+                      min={projects[team.id]?.startDateTime}
+                      onChange={(e) => handleDateChange(team.id, 'endDateTime', e.target.value)}
+                      className={errors[team.id]?.endDateTime ? 'error' : ''}
+                    />
                   </div>
-                )}
+                  {errors[team.id]?.dateRange && 
+                    <span className="error-message">{errors[team.id].dateRange}</span>}
+                </div>
+
+                <div className="form-group">
+                  <label>Description</label>
+                  <div className="rich-text-toolbar">
+                    <button onClick={() => formatText(team.id, 'bold')}>B</button>
+                    <button onClick={() => formatText(team.id, 'italic')}>I</button>
+                    <button onClick={() => formatText(team.id, 'underline')}>U</button>
+                  </div>
+                  <div
+                    ref={el => (descRefs.current[team.id] = el)}
+                    className="rich-text-editor"
+                    contentEditable
+                    onInput={(e) => updateDescription(team.id, e.currentTarget.innerHTML)}
+                    dangerouslySetInnerHTML={{ __html: projects[team.id]?.formattedDescription || '' }}
+                  />
+                </div>
+
                 <div className="action-buttons">
-                <button className="preview-btn" onClick={() => handlePreview(index)}>
-                  Preview
-                </button>
-                <button className="confirm-btn" onClick={() => handleConfirm(index)}>
-                  Confirm
-                </button>
-              </div>
+                  <button className="confirm-btn" onClick={() => handleConfirm(team.id)}>
+                    Confirm
+                  </button>
+                </div>
               </div>
             )}
           </div>
