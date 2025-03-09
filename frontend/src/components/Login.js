@@ -37,7 +37,7 @@ const Login = ({ onLogin }) => {
             username: formData.name,
             email: formData.email,
             password: formData.password,
-            role: formData.role,
+            role: formData.role, // Ensure role is sent
           }),
         });
 
@@ -53,6 +53,7 @@ const Login = ({ onLogin }) => {
         setError("Error signing up. Please try again.");
       }
     } else {
+      // Login logic
       try {
         const response = await axios.post("http://localhost:5000/api/login", {
           email: formData.email,
@@ -60,8 +61,18 @@ const Login = ({ onLogin }) => {
         });
 
         if (response.data.user) {
+          // Store user info (including role) in localStorage
+          localStorage.setItem("user", JSON.stringify(response.data.user));
           onLogin(response.data.user);
-          navigate("/");
+
+          // Redirect based on user role
+          if (response.data.user.role === "admin") {
+            navigate("/admin-dashboard");
+          } else if (response.data.user.role === "hr") {
+            navigate("/hr-dashboard");
+          } else {
+            navigate("/dashboard"); // Default for employees
+          }
         } else {
           setError("Invalid credentials");
         }
@@ -70,6 +81,7 @@ const Login = ({ onLogin }) => {
       }
     }
   };
+
 
   return (
     <div className="landing-page">
