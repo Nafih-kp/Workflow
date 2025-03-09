@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { BrowserRouter as Router, Route, Routes, Navigate, Link } from "react-router-dom";
 import "./App.css";
-import Dashboard from "./components/Dashboard";
 import Tasks from "./components/Tasks";
 import Team from "./components/Team";
 import Login from "./components/Login";
 import Chat from "./components/Chat";
 import Brainstorm from "./components/Brainstorm";
 import MeetingCalendar from "./components/Calendar";
+import AdminDashboard from "./pages/AdminDashboard";
+import HRDashboard from "./pages/HRDashboard";
+import EmployeeDashboard from "./pages/EmployeeDashboard";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Profile from "./components/Pofile";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -15,11 +19,14 @@ function App() {
   useEffect(() => {
     const loggedInUser = localStorage.getItem("user");
     if (loggedInUser) {
-      setUser(JSON.parse(loggedInUser));
+      const userData = JSON.parse(loggedInUser);
+      console.log("Loaded user data:", userData); // Add this line
+      setUser(userData);
     }
   }, []);
-
+  
   const handleLogin = (userData) => {
+    console.log("Logged in user data:", userData); // Add this line
     setUser(userData);
     localStorage.setItem("user", JSON.stringify(userData));
   };
@@ -39,32 +46,91 @@ function App() {
           </Routes>
         ) : (
           <>
-            {/* ✅ Sidebar should be OUTSIDE <Routes> */}
             <nav className="sidebar">
               <div className="logo-container">
                 <h1 className="logo">WorkFlow</h1>
               </div>
               <ul className="nav-links">
-                <li><Link to="/">Dashboard</Link></li>
+                <li><Link to="/dashboard">Dashboard</Link></li>
                 <li><Link to="/tasks">Tasks</Link></li>
                 <li><Link to="/calendar">Calendar</Link></li>
                 <li><Link to="/chat">Chat</Link></li>
                 <li><Link to="/brainstorm">Brainstorm</Link></li>
-                <li><Link to="/team">Team</Link></li>
+                {/* Only show Team link for admin/hr */}
+                {(user?.role === 'admin' || user?.role === 'hr') && (
+                  <li><Link to="/team">Team</Link></li>
+                )}
+                <li><Link to="/profile">Profile</Link></li>
                 <li><button onClick={handleLogout}>Logout</button></li>
               </ul>
             </nav>
 
-            {/* ✅ Routes should ONLY contain <Route> components */}
             <div className="main-content">
               <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/tasks" element={<Tasks />} />
-                <Route path="/calendar" element={<MeetingCalendar />} />
-                <Route path="/team" element={<Team />} />
-                <Route path="/brainstorm" element={<Brainstorm />} />
-                <Route path="/chat" element={<Chat />} />
-                <Route path="/login" element={<Navigate to="/" />} />
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route 
+                  path="/dashboard" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
+                      {user.role === 'admin' ? (
+                        <AdminDashboard />
+                      ) : user.role === 'hr' ? (
+                        <HRDashboard />
+                      ) : (
+                        <EmployeeDashboard />
+                      )}
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/tasks" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
+                      <Tasks />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/calendar" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
+                      <MeetingCalendar />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/team" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr']}>
+                      <Team />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/brainstorm" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
+                      <Brainstorm />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/chat" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
+                      <Chat />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="profile" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
+                      <Profile/>
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route path="/login" element={<Navigate to="/dashboard" />} />
               </Routes>
             </div>
           </>
