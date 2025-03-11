@@ -12,6 +12,8 @@ import HRDashboard from "./pages/HRDashboard";
 import EmployeeDashboard from "./pages/EmployeeDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Profile from "./components/Pofile";
+import EmployeeRegister from "./components/EmployeeRegister";
+
 
 function App() {
   const [user, setUser] = useState(null);
@@ -43,6 +45,8 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login onLogin={handleLogin} />} />
             <Route path="/*" element={<Navigate to="/login" />} />
+            <Route path="/employee-register" element={<EmployeeRegister />} />
+            <Route path="/" element={<Login onLogin={handleLogin} />} />
           </Routes>
         ) : (
           <>

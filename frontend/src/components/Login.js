@@ -11,6 +11,7 @@ const Login = ({ onLogin }) => {
     password: "",
     confirmPassword: "",
     role: "employee",
+    accessCode: "" // Access code field for both HR and employee roles
   });
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -24,21 +25,34 @@ const Login = ({ onLogin }) => {
     setError("");
 
     if (isSignUp) {
+      // Validate access code requirement for both HR and employee roles
+      if ((formData.role === "hr" || formData.role === "employee") && !formData.accessCode) {
+        setError(`Access code is required for ${formData.role === "hr" ? "HR" : "Employee"} registration!`);
+        return;
+      }
+
       if (formData.password !== formData.confirmPassword) {
         setError("Passwords do not match!");
         return;
       }
 
       try {
+        const payload = {
+          username: formData.name,
+          email: formData.email,
+          password: formData.password,
+          role: formData.role,
+        };
+
+        // Add access code for HR and employee registration
+        if (formData.role === "hr" || formData.role === "employee") {
+          payload.accessCode = formData.accessCode;
+        }
+
         const response = await fetch("http://localhost:5000/api/signup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: formData.name,
-            email: formData.email,
-            password: formData.password,
-            role: formData.role, // Ensure role is sent
-          }),
+          body: JSON.stringify(payload),
         });
 
         const data = await response.json();
@@ -53,7 +67,6 @@ const Login = ({ onLogin }) => {
         setError("Error signing up. Please try again.");
       }
     } else {
-      // Login logic
       try {
         const response = await axios.post("http://localhost:5000/api/login", {
           email: formData.email,
@@ -61,17 +74,15 @@ const Login = ({ onLogin }) => {
         });
 
         if (response.data.user) {
-          // Store user info (including role) in localStorage
           localStorage.setItem("user", JSON.stringify(response.data.user));
           onLogin(response.data.user);
 
-          // Redirect based on user role
           if (response.data.user.role === "admin") {
             navigate("/admin-dashboard");
           } else if (response.data.user.role === "hr") {
             navigate("/hr-dashboard");
           } else {
-            navigate("/dashboard"); // Default for employees
+            navigate("/dashboard");
           }
         } else {
           setError("Invalid credentials");
@@ -81,7 +92,6 @@ const Login = ({ onLogin }) => {
       }
     }
   };
-
 
   return (
     <div className="landing-page">
@@ -132,12 +142,34 @@ const Login = ({ onLogin }) => {
                   />
                 </div>
                 <div className="input-group">
-                  <select name="role" value={formData.role} onChange={handleChange}>
+                  <select 
+                    name="role" 
+                    value={formData.role} 
+                    onChange={handleChange}
+                  >
+                    <option value="employee">Employee</option>
                     <option value="admin">Admin</option>
                     <option value="hr">HR</option>
-                    <option value="employee">Employee</option>
                   </select>
                 </div>
+                {/* Access Code Input for HR and Employee */}
+                {(formData.role === "hr" || formData.role === "employee") && (
+                  <div className="input-group">
+                    <input
+                      type="text"
+                      name="accessCode"
+                      value={formData.accessCode}
+                      onChange={handleChange}
+                      placeholder={`${formData.role === "hr" ? "HR" : "Employee"} Access Code`}
+                      required
+                    />
+                    <small className="code-hint">
+                      {formData.role === "hr" 
+                        ? "Contact your admin for the access code"
+                        : "Contact HR for your employee access code"}
+                    </small>
+                  </div>
+                )}
               </>
             )}
 

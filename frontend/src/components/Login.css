@@ -133,6 +133,29 @@
   margin-bottom: 1rem;
   text-align: center;
 }
+/* Add these new styles */
+.code-hint {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background-color: white;
+  font-size: 1rem;
+  margin: 8px 0;
+}
+
+/* Update input groups for better spacing */
+.input-group {
+  margin-bottom: 1rem;
+}
+
 
 @media (max-width: 768px) {
   .landing-page {
