@@ -3,7 +3,7 @@ const express = require("express");
 const router = express.Router();
 const mysql = require("mysql2");
 const app = express();
-const bcrypt = require("bcrypt"); // Added for password hashing
+const bcrypt = require("bcrypt");
 
 app.use(express.json());
 
@@ -18,6 +18,8 @@ const db = mysql.createConnection({
 router.post("/signup", async (req, res) => {
     try {
         const { username, email, password, role, accessCode } = req.body;
+        
+        console.log("Signup request received:", { username, email, role, accessCodeProvided: !!accessCode });
         
         // Validate required fields
         if (!username || !email || !password) {
@@ -50,47 +52,67 @@ router.post("/signup", async (req, res) => {
                 [accessCode]
             );
             
+            console.log("HR access code check:", { accessCode, validInvites: invites.length });
+            
             // Check if we actually got a valid access code result
             if (!invites || invites.length === 0) {
                 return res.status(400).json({ message: "Invalid or expired HR access code" });
             }
             
             const admin_id = invites[0].admin_id;
+            console.log("Admin ID from invite:", admin_id);
             
             // Start a transaction to ensure data consistency
             const connection = await db.promise().getConnection();
             await connection.beginTransaction();
             
             try {
-                // Insert the new HR user
+                // Insert the new HR user, including the admin_id who invited them
+                console.log("Inserting HR user with admin reference:", admin_id);
                 const [insertResult] = await connection.query(
-                    "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'hr')", 
-                    [username, email, hashedPassword]
+                    "INSERT INTO users (name, email, password, role, invited_by_admin) VALUES (?, ?, ?, 'hr', ?)", 
+                    [username, email, hashedPassword, admin_id]
                 );
                 
-                // Mark the invite code as used
-                await connection.query(
-                    "UPDATE admin_invites SET is_used = TRUE WHERE invite_code = ?", 
-                    [accessCode]
+                const newUserId = insertResult.insertId;
+                console.log("New HR user created with ID:", newUserId);
+                
+                // Track the relationship in a separate table for better querying
+                console.log("Adding admin-HR relationship to tracking table");
+                const [relationResult] = await connection.query(
+                    "INSERT INTO admin_hr_relationships (admin_id, hr_id, invite_code) VALUES (?, ?, ?)",
+                    [admin_id, newUserId, accessCode]
                 );
+                console.log("Relationship tracking result:", relationResult.insertId);
+                
+                // Mark the invite code as used
+                console.log("Marking admin invite as used");
+                const [updateResult] = await connection.query(
+                    "UPDATE admin_invites SET is_used = TRUE, used_by = ? WHERE invite_code = ?", 
+                    [newUserId, accessCode]
+                );
+                console.log("Invite update affected rows:", updateResult.affectedRows);
                 
                 // Commit the transaction
                 await connection.commit();
                 connection.release();
+                console.log("Transaction committed successfully");
                 
                 return res.status(201).json({ 
                     success: true, 
                     message: "HR registration successful",
-                    userId: insertResult.insertId
+                    userId: newUserId,
+                    invitedBy: admin_id
                 });
             } catch (error) {
                 // If any error occurs, rollback the transaction
+                console.error("Transaction error:", error);
                 await connection.rollback();
                 connection.release();
                 throw error;
             }
         } 
-        // New special handling for employee registration
+        // Special handling for employee registration
         else if (role === "employee") {
             // Validate access code is provided
             if (!accessCode) {
@@ -103,51 +125,74 @@ router.post("/signup", async (req, res) => {
                 [accessCode]
             );
             
+            console.log("Employee access code check:", { accessCode, validInvites: invites.length });
+            
             // Check if we actually got a valid access code result
             if (!invites || invites.length === 0) {
                 return res.status(400).json({ message: "Invalid or expired employee access code" });
             }
             
             const hr_id = invites[0].hr_id;
+            console.log("HR ID from invite:", hr_id);
             
             // Start a transaction to ensure data consistency
             const connection = await db.promise().getConnection();
             await connection.beginTransaction();
             
             try {
-                // Insert the new employee user
+                // Insert the new employee user, including the hr_id who invited them
+                console.log("Inserting employee user with HR reference:", hr_id);
                 const [insertResult] = await connection.query(
-                    "INSERT INTO users (name, email, password, role, invited_by) VALUES (?, ?, ?, 'employee', ?)", 
+                    "INSERT INTO users (name, email, password, role, invited_by_hr) VALUES (?, ?, ?, 'employee', ?)", 
                     [username, email, hashedPassword, hr_id]
                 );
                 
-                // Mark the invite code as used
-                await connection.query(
-                    "UPDATE hr_invites SET is_used = TRUE WHERE invite_code = ?", 
-                    [accessCode]
+                const newUserId = insertResult.insertId;
+                console.log("New employee user created with ID:", newUserId);
+                
+                // Track the relationship in a separate table for better querying
+                console.log("Adding HR-employee relationship to tracking table");
+                const [relationResult] = await connection.query(
+                    "INSERT INTO hr_employee_relationships (hr_id, employee_id, invite_code) VALUES (?, ?, ?)",
+                    [hr_id, newUserId, accessCode]
                 );
+                console.log("Relationship tracking result:", relationResult.insertId);
+                
+                // Mark the invite code as used and record who used it
+                console.log("Marking HR invite as used");
+                const [updateResult] = await connection.query(
+                    "UPDATE hr_invites SET is_used = TRUE, used_by = ? WHERE invite_code = ?", 
+                    [newUserId, accessCode]
+                );
+                console.log("Invite update affected rows:", updateResult.affectedRows);
                 
                 // Commit the transaction
                 await connection.commit();
                 connection.release();
+                console.log("Transaction committed successfully");
                 
                 return res.status(201).json({ 
                     success: true, 
                     message: "Employee registration successful",
-                    userId: insertResult.insertId
+                    userId: newUserId,
+                    invitedBy: hr_id
                 });
             } catch (error) {
                 // If any error occurs, rollback the transaction
+                console.error("Transaction error:", error);
                 await connection.rollback();
                 connection.release();
                 throw error;
             }
         } else {
             // Handle admin registration (without access code)
+            console.log("Inserting admin user");
             const [result] = await db.promise().query(
                 "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)", 
                 [username, email, hashedPassword, role]
             );
+            
+            console.log("Admin user created with ID:", result.insertId);
             
             return res.status(201).json({ 
                 success: true, 
@@ -158,6 +203,41 @@ router.post("/signup", async (req, res) => {
     } catch (error) {
         console.error("Signup error:", error);
         return res.status(500).json({ message: "Internal server error", error: error.message });
+    }
+});
+
+// Add a test endpoint to verify database connection and table structure
+router.get("/test-db", async (req, res) => {
+    try {
+        // Check users table
+        const [users] = await db.promise().query("SHOW COLUMNS FROM users");
+        
+        // Check relationship tables
+        const [adminHrRelations] = await db.promise().query("SHOW COLUMNS FROM admin_hr_relationships");
+        const [hrEmployeeRelations] = await db.promise().query("SHOW COLUMNS FROM hr_employee_relationships");
+        
+        // Check invite tables
+        const [adminInvites] = await db.promise().query("SHOW COLUMNS FROM admin_invites");
+        const [hrInvites] = await db.promise().query("SHOW COLUMNS FROM hr_invites");
+        
+        res.status(200).json({
+            success: true,
+            message: "Database tables verified",
+            tables: {
+                users: users.map(col => col.Field),
+                adminHrRelations: adminHrRelations.map(col => col.Field),
+                hrEmployeeRelations: hrEmployeeRelations.map(col => col.Field),
+                adminInvites: adminInvites.map(col => col.Field),
+                hrInvites: hrInvites.map(col => col.Field)
+            }
+        });
+    } catch (error) {
+        console.error("Database test error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Database verification failed",
+            error: error.message
+        });
     }
 });
 
