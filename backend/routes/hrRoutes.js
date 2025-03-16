@@ -47,7 +47,7 @@ router.post("/generate-employee-invite", async (req, res) => {
         if (existing.length > 0) {
             // Update existing invite
             [result] = await pool.query(
-                "UPDATE hr_invites SET invite_code = ?, is_used = FALSE WHERE hr_id = ?",
+                "UPDATE hr_invites SET invite_code = ? WHERE hr_id = ?",
                 [inviteCode, hr_id]
             );
             console.log("Updated existing invite code");

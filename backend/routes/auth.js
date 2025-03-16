@@ -48,7 +48,7 @@ router.post("/signup", async (req, res) => {
             
             // Check if the access code exists and is valid
             const [invites] = await db.promise().query(
-                "SELECT * FROM admin_invites WHERE invite_code = ? AND is_used = FALSE", 
+                "SELECT * FROM admin_invites WHERE invite_code = ?", 
                 [accessCode]
             );
             
@@ -85,13 +85,8 @@ router.post("/signup", async (req, res) => {
                 );
                 console.log("Relationship tracking result:", relationResult.insertId);
                 
-                // Mark the invite code as used
-                console.log("Marking admin invite as used");
-                const [updateResult] = await connection.query(
-                    "UPDATE admin_invites SET is_used = TRUE, used_by = ? WHERE invite_code = ?", 
-                    [newUserId, accessCode]
-                );
-                console.log("Invite update affected rows:", updateResult.affectedRows);
+                // Removed: Mark the invite code as used
+                // This is the key change to allow reuse of access codes
                 
                 // Commit the transaction
                 await connection.commit();
@@ -119,52 +114,82 @@ router.post("/signup", async (req, res) => {
                 return res.status(400).json({ message: "Access code is required for employee registration" });
             }
             
-            // Check if the access code exists and is valid in hr_invites table
-            const [invites] = await db.promise().query(
-                "SELECT * FROM hr_invites WHERE invite_code = ? AND is_used = FALSE", 
+            // First check HR invites table
+            const [hrInvites] = await db.promise().query(
+                "SELECT * FROM hr_invites WHERE invite_code = ?", 
                 [accessCode]
             );
             
-            console.log("Employee access code check:", { accessCode, validInvites: invites.length });
+            // If not found in hr_invites, check admin_invites as well
+            let hr_id;
+            let inviteSource;
             
-            // Check if we actually got a valid access code result
-            if (!invites || invites.length === 0) {
-                return res.status(400).json({ message: "Invalid or expired employee access code" });
+            if (hrInvites && hrInvites.length > 0) {
+                // Found in HR invites
+                hr_id = hrInvites[0].hr_id;
+                inviteSource = "hr";
+                console.log("HR ID from HR invite:", hr_id);
+            } else {
+                // Check admin_invites as fallback
+                const [adminInvites] = await db.promise().query(
+                    "SELECT * FROM admin_invites WHERE invite_code = ?", 
+                    [accessCode]
+                );
+                
+                if (!adminInvites || adminInvites.length === 0) {
+                    return res.status(400).json({ message: "Invalid or expired employee access code" });
+                }
+                
+                hr_id = adminInvites[0].admin_id;
+                inviteSource = "admin";
+                console.log("Admin ID used as HR reference:", hr_id);
             }
             
-            const hr_id = invites[0].hr_id;
-            console.log("HR ID from invite:", hr_id);
+            console.log("Employee access code check:", { accessCode, inviteSource });
             
             // Start a transaction to ensure data consistency
             const connection = await db.promise().getConnection();
             await connection.beginTransaction();
             
             try {
-                // Insert the new employee user, including the hr_id who invited them
-                console.log("Inserting employee user with HR reference:", hr_id);
-                const [insertResult] = await connection.query(
-                    "INSERT INTO users (name, email, password, role, invited_by_hr) VALUES (?, ?, ?, 'employee', ?)", 
-                    [username, email, hashedPassword, hr_id]
-                );
+                // Insert the new employee user, including who invited them
+                console.log(`Inserting employee user with ${inviteSource} reference:`, hr_id);
+                
+                let insertResult;
+                if (inviteSource === "hr") {
+                    [insertResult] = await connection.query(
+                        "INSERT INTO users (name, email, password, role, invited_by_hr) VALUES (?, ?, ?, 'employee', ?)", 
+                        [username, email, hashedPassword, hr_id]
+                    );
+                } else {
+                    [insertResult] = await connection.query(
+                        "INSERT INTO users (name, email, password, role, invited_by_admin) VALUES (?, ?, ?, 'employee', ?)", 
+                        [username, email, hashedPassword, hr_id]
+                    );
+                }
                 
                 const newUserId = insertResult.insertId;
                 console.log("New employee user created with ID:", newUserId);
                 
-                // Track the relationship in a separate table for better querying
-                console.log("Adding HR-employee relationship to tracking table");
-                const [relationResult] = await connection.query(
-                    "INSERT INTO hr_employee_relationships (hr_id, employee_id, invite_code) VALUES (?, ?, ?)",
-                    [hr_id, newUserId, accessCode]
-                );
-                console.log("Relationship tracking result:", relationResult.insertId);
+                // Track the relationship in appropriate table
+                if (inviteSource === "hr") {
+                    console.log("Adding HR-employee relationship to tracking table");
+                    const [relationResult] = await connection.query(
+                        "INSERT INTO hr_employee_relationships (hr_id, employee_id, invite_code) VALUES (?, ?, ?)",
+                        [hr_id, newUserId, accessCode]
+                    );
+                    console.log("Relationship tracking result:", relationResult.insertId);
+                } else {
+                    console.log("Adding Admin-employee relationship to tracking table");
+                    const [relationResult] = await connection.query(
+                        "INSERT INTO admin_hr_relationships (admin_id, employee_id, invite_code) VALUES (?, ?, ?)",
+                        [hr_id, newUserId, accessCode]
+                    );
+                    console.log("Relationship tracking result:", relationResult.insertId);
+                }
                 
-                // Mark the invite code as used and record who used it
-                console.log("Marking HR invite as used");
-                const [updateResult] = await connection.query(
-                    "UPDATE hr_invites SET is_used = TRUE, used_by = ? WHERE invite_code = ?", 
-                    [newUserId, accessCode]
-                );
-                console.log("Invite update affected rows:", updateResult.affectedRows);
+                // Removed: Mark the invite code as used
+                // This is the key change to allow reuse of access codes
                 
                 // Commit the transaction
                 await connection.commit();
@@ -175,7 +200,10 @@ router.post("/signup", async (req, res) => {
                     success: true, 
                     message: "Employee registration successful",
                     userId: newUserId,
-                    invitedBy: hr_id
+                    invitedBy: {
+                        id: hr_id,
+                        type: inviteSource
+                    }
                 });
             } catch (error) {
                 // If any error occurs, rollback the transaction

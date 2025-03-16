@@ -29,7 +29,7 @@ db.connect(err => {
   console.log("Connected to MySQL database!");
 });
 
-// Signup API with HR access code validation
+// Signup API with access code validation
 app.post("/api/signup", (req, res) => {
   const { username, email, password, role, accessCode } = req.body;
   
@@ -53,100 +53,68 @@ app.post("/api/signup", (req, res) => {
       return res.status(400).json({ message: "User already exists" });
     }
 
-    // Special handling for HR registration
-    if (userRole === "hr") {
-      // Validate access code is provided
-      if (!accessCode) {
-        return res.status(400).json({ message: "Access code is required for HR registration" });
-      }
-      
-      // Check if the access code exists and is valid
+    // Check if an access code is provided
+    if (accessCode) {
+      // First check admin_invites table
       db.query(
-        "SELECT * FROM admin_invites WHERE invite_code = ? AND is_used = FALSE", 
+        "SELECT * FROM admin_invites WHERE invite_code = ?", 
         [accessCode], 
-        (err, invites) => {
+        (err, adminInvites) => {
           if (err) {
             console.error("Database error:", err);
             return res.status(500).json({ message: "Database error" });
           }
           
-          console.log("Access code check:", accessCode, invites.length);
-          
-          if (invites.length === 0) {
-            return res.status(400).json({ message: "Invalid or expired access code" });
-          }
-          
-          // Valid access code found, insert user
+          // Then check hr_invites table
           db.query(
-            "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
-            [username, email, password, userRole],
-            (err, result) => {
+            "SELECT * FROM hr_invites WHERE invite_code = ?", 
+            [accessCode], 
+            (err, hrInvites) => {
               if (err) {
                 console.error("Database error:", err);
                 return res.status(500).json({ message: "Database error" });
               }
               
-              // Mark access code as used
+              // Check if code exists in either table
+              const validAdminCode = adminInvites.length > 0;
+              const validHrCode = hrInvites.length > 0;
+              
+              if (!validAdminCode && !validHrCode) {
+                return res.status(400).json({ message: "Invalid or expired access code" });
+              }
+              
+              // Insert user with appropriate role
+              // If HR role is requested, valid admin code is required
+              if (userRole === "hr" && !validAdminCode) {
+                return res.status(400).json({ message: "Invalid access code for HR registration" });
+              }
+              
+              // Insert user
               db.query(
-                "UPDATE admin_invites SET is_used = TRUE WHERE invite_code = ?",
-                [accessCode],
-                (err) => {
+                "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
+                [username, email, password, userRole],
+                (err, result) => {
                   if (err) {
-                    console.error("Error updating access code:", err);
-                    // We don't return an error here since the user is already created
+                    console.error("Database error:", err);
+                    return res.status(500).json({ message: "Database error" });
                   }
                   
-                  res.status(201).json({ message: "HR signup successful!" });
+                  // Note: We're not marking the access code as used to allow reuse
+                  
+                  res.status(201).json({ 
+                    message: `${userRole.charAt(0).toUpperCase() + userRole.slice(1)} signup successful!` 
+                  });
                 }
               );
             }
           );
         }
       );
-    } else if (userRole === "employee" && accessCode) {
-      // Handle employee registration with HR access code
-      db.query(
-        "SELECT * FROM hr_invites WHERE invite_code = ? AND is_used = FALSE", 
-        [accessCode], 
-        (err, invites) => {
-          if (err) {
-            console.error("Database error:", err);
-            return res.status(500).json({ message: "Database error" });
-          }
-          
-          if (invites.length === 0) {
-            return res.status(400).json({ message: "Invalid or expired access code" });
-          }
-          
-          // Valid access code found, insert user
-          db.query(
-            "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
-            [username, email, password, userRole],
-            (err, result) => {
-              if (err) {
-                console.error("Database error:", err);
-                return res.status(500).json({ message: "Database error" });
-              }
-              
-              // Mark access code as used
-              db.query(
-                "UPDATE hr_invites SET is_used = TRUE WHERE invite_code = ?",
-                [accessCode],
-                (err) => {
-                  if (err) {
-                    console.error("Error updating access code:", err);
-                    // We don't return an error here since the user is already created
-                  }
-                  
-                  res.status(201).json({ message: "Employee signup successful!" });
-                }
-              );
-            }
-          );
-        }
-      );
+    } else if (userRole === "hr") {
+      // HR registration requires an access code
+      return res.status(400).json({ message: "Access code is required for HR registration" });
     } else {
-      // Regular user signup (non-HR)
+      // Regular user signup without access code (for standard employees)
       const insertUserQuery = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
       db.query(insertUserQuery, [username, email, password, userRole], (err, result) => {
         if (err) {
@@ -184,36 +152,37 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/hr", hrRoutes);
 
-// Add route to check access code (for debugging)
+// Add route to check access code (checks both admin and hr tables)
 app.get("/api/check-access-code/:code", (req, res) => {
   const code = req.params.code;
+  
+  // Check admin_invites
   db.query(
-    "SELECT * FROM admin_invites WHERE invite_code = ? AND is_used = FALSE",
+    "SELECT * FROM admin_invites WHERE invite_code = ?",
     [code],
-    (err, results) => {
+    (err, adminResults) => {
       if (err) return res.status(500).json({ error: "Database error" });
-      res.json({ 
-        valid: results.length > 0,
-        found: results.length,
-        results: results 
-      });
-    }
-  );
-});
-
-// Add route to check HR access code (for debugging)
-app.get("/api/check-hr-code/:code", (req, res) => {
-  const code = req.params.code;
-  db.query(
-    "SELECT * FROM hr_invites WHERE invite_code = ? AND is_used = FALSE",
-    [code],
-    (err, results) => {
-      if (err) return res.status(500).json({ error: "Database error" });
-      res.json({ 
-        valid: results.length > 0,
-        found: results.length,
-        results: results 
-      });
+      
+      // Check hr_invites
+      db.query(
+        "SELECT * FROM hr_invites WHERE invite_code = ?",
+        [code],
+        (err, hrResults) => {
+          if (err) return res.status(500).json({ error: "Database error" });
+          
+          res.json({ 
+            valid: adminResults.length > 0 || hrResults.length > 0,
+            adminCode: { 
+              found: adminResults.length,
+              results: adminResults 
+            },
+            hrCode: {
+              found: hrResults.length,
+              results: hrResults
+            }
+          });
+        }
+      );
     }
   );
 });
