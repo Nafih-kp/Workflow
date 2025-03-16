@@ -132,4 +132,47 @@ router.get("/get-employee-invite/:hr_id", async (req, res) => {
     }
 });
 
+// Get HR's employees - updated to use unified_relationships table
+router.get("/employees/:hr_id", async (req, res) => {
+    try {
+        const { hr_id } = req.params;
+        console.log("Fetching employees for HR:", hr_id);
+
+        if (!hr_id) {
+            return res.status(400).json({ success: false, message: "HR ID is required" });
+        }
+
+        // Verify HR exists
+        const [hrResult] = await pool.query(
+            "SELECT * FROM users WHERE id = ? AND role = 'hr'", 
+            [hr_id]
+        );
+        
+        if (hrResult.length === 0) {
+            return res.status(403).json({ success: false, message: "Unauthorized" });
+        }
+
+        // Get all employees associated with this HR from unified_relationships table
+        const [employees] = await pool.query(
+            `SELECT ur.*, u.name, u.email 
+             FROM unified_relationships ur
+             JOIN users u ON ur.employee_id = u.id
+             WHERE ur.hr_id = ? AND ur.relationship_type = 'hr_employee'`,
+            [hr_id]
+        );
+
+        return res.json({
+            success: true,
+            employees: employees
+        });
+    } catch (error) {
+        console.error("Error fetching HR employees:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Server error",
+            error: error.message
+        });
+    }
+});
+
 module.exports = router;

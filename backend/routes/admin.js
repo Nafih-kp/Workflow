@@ -70,6 +70,50 @@ router.get("/get-hr-invite/:admin_id", async (req, res) => {
     }
 });
 
-// Remove the generate-hr-invite endpoint since we want constant codes
+// Add a new endpoint to get all admin relationships
+router.get("/relationships/:admin_id", async (req, res) => {
+    try {
+        const { admin_id } = req.params;
+        console.log("Fetching relationships for admin:", admin_id);
+
+        if (!admin_id) {
+            return res.status(400).json({ success: false, message: "Admin ID is required" });
+        }
+
+        // Verify admin exists
+        const [adminResult] = await pool.query(
+            "SELECT * FROM users WHERE id = ? AND role = 'admin'", 
+            [admin_id]
+        );
+        
+        if (adminResult.length === 0) {
+            return res.status(403).json({ success: false, message: "Unauthorized" });
+        }
+
+        // Get all relationships where admin is involved
+        const [relationships] = await pool.query(
+            `SELECT ur.*, 
+             hr.name as hr_name, hr.email as hr_email,
+             emp.name as employee_name, emp.email as employee_email
+             FROM unified_relationships ur 
+             LEFT JOIN users hr ON ur.hr_id = hr.id
+             LEFT JOIN users emp ON ur.employee_id = emp.id
+             WHERE ur.admin_id = ?`,
+            [admin_id]
+        );
+
+        return res.json({
+            success: true,
+            relationships: relationships
+        });
+    } catch (error) {
+        console.error("Error fetching admin relationships:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Server error",
+            error: error.message
+        });
+    }
+});
 
 module.exports = router;

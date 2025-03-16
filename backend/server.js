@@ -99,7 +99,45 @@ app.post("/api/signup", (req, res) => {
                     return res.status(500).json({ message: "Database error" });
                   }
                   
-                  // Note: We're not marking the access code as used to allow reuse
+                  const newUserId = result.insertId;
+                  
+                  // Add relationship entry to unified_relationships table
+                  if (userRole === "hr" && validAdminCode) {
+                    const adminId = adminInvites[0].admin_id;
+                    db.query(
+                      "INSERT INTO unified_relationships (admin_id, hr_id, employee_id, relationship_type, invite_code) VALUES (?, ?, NULL, 'admin_hr', ?)",
+                      [adminId, newUserId, accessCode],
+                      (err) => {
+                        if (err) {
+                          console.error("Error adding relationship:", err);
+                        }
+                      }
+                    );
+                  } else if (userRole === "employee") {
+                    if (validHrCode) {
+                      const hrId = hrInvites[0].hr_id;
+                      db.query(
+                        "INSERT INTO unified_relationships (admin_id, hr_id, employee_id, relationship_type, invite_code) VALUES (NULL, ?, ?, 'hr_employee', ?)",
+                        [hrId, newUserId, accessCode],
+                        (err) => {
+                          if (err) {
+                            console.error("Error adding relationship:", err);
+                          }
+                        }
+                      );
+                    } else if (validAdminCode) {
+                      const adminId = adminInvites[0].admin_id;
+                      db.query(
+                        "INSERT INTO unified_relationships (admin_id, hr_id, employee_id, relationship_type, invite_code) VALUES (?, NULL, ?, 'admin_hr', ?)",
+                        [adminId, newUserId, accessCode],
+                        (err) => {
+                          if (err) {
+                            console.error("Error adding relationship:", err);
+                          }
+                        }
+                      );
+                    }
+                  }
                   
                   res.status(201).json({ 
                     message: `${userRole.charAt(0).toUpperCase() + userRole.slice(1)} signup successful!` 
@@ -185,6 +223,36 @@ app.get("/api/check-access-code/:code", (req, res) => {
       );
     }
   );
+});
+
+// Add new endpoint to check relationships
+app.get("/api/relationships/:userId/:role", (req, res) => {
+  const { userId, role } = req.params;
+  
+  let query = "";
+  let params = [];
+  
+  if (role === "admin") {
+    query = "SELECT * FROM unified_relationships WHERE admin_id = ?";
+    params = [userId];
+  } else if (role === "hr") {
+    query = "SELECT * FROM unified_relationships WHERE hr_id = ?";
+    params = [userId];
+  } else if (role === "employee") {
+    query = "SELECT * FROM unified_relationships WHERE employee_id = ?";
+    params = [userId];
+  } else {
+    return res.status(400).json({ message: "Invalid role" });
+  }
+  
+  db.query(query, params, (err, results) => {
+    if (err) return res.status(500).json({ error: "Database error" });
+    
+    res.json({ 
+      success: true,
+      relationships: results
+    });
+  });
 });
 
 const PORT = process.env.PORT || 5000;
