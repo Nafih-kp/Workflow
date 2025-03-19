@@ -8,11 +8,13 @@ const dashboardRoutes = require("./routes/dashboardRoutes");
 const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
 const hrRoutes = require("./routes/hrRoutes");
+const analyticsRoutes = require("./routes/AnalyticRoutes");
+
+const path = require('path');
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
-
 // Connect to MySQL
 const db = mysql.createConnection({
   host: process.env.DB_HOST,
@@ -189,6 +191,7 @@ app.use("/api", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/hr", hrRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 // Add route to check access code (checks both admin and hr tables)
 app.get("/api/check-access-code/:code", (req, res) => {

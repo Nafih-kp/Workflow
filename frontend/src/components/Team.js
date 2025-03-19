@@ -63,16 +63,25 @@ const Team = () => {
   // Function to fetch teams from backend
   const fetchTeams = async () => {
     try {
-      // Make sure we're using the current user's ID from state
-      // This ensures consistency with who is logged in
       const storedUser = JSON.parse(localStorage.getItem("user"));
-      
-      const response = await axios.get("http://localhost:5000/api/teams");
+      if (!storedUser || !storedUser.id) {
+        console.error("No logged-in user found");
+        return;
+      }
+  
+      const response = await axios.get("http://localhost:5000/api/teams", {
+        headers: {
+          "adminid": storedUser.id, // Send the user ID in the request header
+        },
+      });
+  
       setTeams(response.data);
     } catch (error) {
       console.error("Error fetching teams:", error);
     }
   };
+  
+  
 
   // Handle selection of members
   const handleMemberSelection = (id) => {
@@ -89,13 +98,11 @@ const Team = () => {
     }
 
     try {
-      // Include the current user's ID in the request
       await axios.post("http://localhost:5000/api/create-team", {
         teamName,
         members: selectedMembers,
         teamLead,
-        createdBy: currentUser.id // Add this line to track who created the team
-      });
+        createdBy: currentUser.id,    });
       
       alert("Team created successfully!");
       
@@ -145,7 +152,7 @@ const Team = () => {
         <p>Please log in to continue</p>
       ) : (
         <>
-          {/* Display current user info - Updated to use currentUser from state */}
+          {/* Display current user info */}
           <div className="current-user-info">
             <p>Logged in as: {currentUser.name} ({currentUser.role})</p>
           </div>

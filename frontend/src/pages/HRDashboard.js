@@ -1,134 +1,417 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import '../components/Dashboard.css';
+
 const HRDashboard = () => {
-    const navigate = useNavigate();
-    const [userRole, setUserRole] = useState(null);
-    const [expandedIndex, setExpandedIndex] = useState(null);
-    const [teams, setTeams] = useState([]);
-    const [projects, setProjects] = useState({});
-    const [errors, setErrors] = useState({});
-    const descRefs = useRef({});
-  
-    // Fetch user role from localStorage
-    useEffect(() => {
-      const userData = JSON.parse(localStorage.getItem('user'));
-      if (userData?.role) {
-        setUserRole(userData.role);
-      } else {
-        navigate('/login');
-      }
-    }, [navigate]);
-  
-    // Fetch teams and initialize projects
-    useEffect(() => {
-      axios.get("http://localhost:5000/api/teams")
-        .then((response) => {
-          setTeams(response.data);
-          const initialProjects = response.data.reduce((acc, team) => ({
-            ...acc,
-            [team.id]: {
-              task: '',
-              startDateTime: '',
-              endDateTime: '',
-              description: '',
-              formattedDescription: '',
-              priority: 'medium'
-            }
-          }), {});
-          setProjects(initialProjects);
-        })
-        .catch((error) => console.error("Error fetching teams:", error));
-    }, []);
-  
-    // Rich text formatting functions
-    const formatText = (teamId, command) => {
-      const div = descRefs.current[teamId];
-      if (div) {
-        div.focus();
-        document.execCommand(command, false, null);
-        const event = new Event('input', { bubbles: true });
-        div.dispatchEvent(event);
-      }
-    };
-  
-    const updateDescription = (teamId, content) => {
-      const selection = window.getSelection();
-      const range = document.createRange();
-      const div = descRefs.current[teamId];
-      const cursorPosition = selection.anchorOffset;
-  
-      setProjects(prev => ({
-        ...prev,
-        [teamId]: { ...prev[teamId], formattedDescription: content }
-      }));
-  
-      setTimeout(() => {
-        if (div.childNodes.length > 0) {
-          range.setStart(div.childNodes[0], Math.min(cursorPosition, div.childNodes[0].length));
-          range.collapse(true);
-          selection.removeAllRanges();
-          selection.addRange(range);
+  const navigate = useNavigate();
+  const [userRole, setUserRole] = useState(null);
+  const [userId, setUserId] = useState(null);
+  const [teams, setTeams] = useState([]);
+  const [teamProjects, setTeamProjects] = useState({});
+  const [notifications, setNotifications] = useState([]);
+  const [projects, setProjects] = useState({});
+  const [expandedIndex, setExpandedIndex] = useState(null);
+  const [expandedProjectId, setExpandedProjectId] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [successMessage, setSuccessMessage] = useState(null);
+  const descRefs = useRef({});
+
+  // Fetch user role from localStorage
+  useEffect(() => {
+    const userData = JSON.parse(localStorage.getItem('user'));
+    if (userData?.role) {
+      setUserRole(userData.role);
+      setUserId(userData.id);
+    } else {
+      navigate('/login');
+    }
+  }, [navigate]);
+
+  // Fetch teams, projects, and notifications
+  useEffect(() => {
+    if (!userId) return;
+    
+    fetchTeamsAndProjects();
+    fetchNotifications();
+  }, [userId]);
+
+  const fetchTeamsAndProjects = async () => {
+    try {
+      const headers = { userid: userId, adminid: userId };
+      const teamsResponse = await axios.get("http://localhost:5000/api/teams", { headers });
+      setTeams(teamsResponse.data);
+
+      const initialProjects = teamsResponse.data.reduce((acc, team) => ({
+        ...acc,
+        [team.id]: {
+          task: '',
+          startDateTime: '',
+          endDateTime: '',
+          description: '',
+          formattedDescription: '',
+          priority: 'medium'
         }
-      }, 0);
-    };
-  
-    // Form handlers
-    const handleTaskInput = (teamId, value) => {
-      setProjects(prev => ({
-        ...prev,
-        [teamId]: { ...prev[teamId], task: value }
-      }));
-    };
-  
-    const handleDateChange = (teamId, field, value) => {
-      setProjects(prev => ({
-        ...prev,
-        [teamId]: { ...prev[teamId], [field]: value }
-      }));
-    };
-  
-    const handlePriorityChange = (teamId, value) => {
-      setProjects(prev => ({
-        ...prev,
-        [teamId]: { ...prev[teamId], priority: value }
-      }));
-    };
-  
-    // Validation
-    const validateProject = (teamId) => {
-      const newErrors = {};
-      const project = projects[teamId];
+      }), {});
+      setProjects(initialProjects);
+
+      const projectsResponses = await Promise.all(
+        teamsResponse.data.map(team => axios.get(`http://localhost:5000/api/projects/${team.id}`, { headers }))
+      );
       
-      if (!project.task.trim()) newErrors.task = 'Task name is required';
-      if (!project.startDateTime) newErrors.startDateTime = 'Start date is required';
-      if (!project.endDateTime) newErrors.endDateTime = 'End date is required';
-      if (project.startDateTime && project.endDateTime && 
-          new Date(project.startDateTime) >= new Date(project.endDateTime)) {
-        newErrors.dateRange = 'End date must be after start date';
+      const projectsData = teamsResponse.data.reduce((acc, team, index) => ({
+        ...acc,
+        [team.id]: projectsResponses[index].data
+      }), {});
+      setTeamProjects(projectsData);
+    } catch (error) {
+      console.error("Error fetching teams and projects:", error);
+    }
+  };
+
+  const fetchNotifications = async () => {
+    try {
+      const headers = { userid: userId };
+      const response = await axios.get("http://localhost:5000/api/notifications", { headers });
+      setNotifications(response.data);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    }
+  };
+
+  // Format date for display
+  const formatDateForDisplay = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleString();
+  };
+
+  // Rich text formatting functions
+  const formatText = (teamId, command) => {
+    const div = descRefs.current[teamId];
+    if (div) {
+      div.focus();
+      document.execCommand(command, false, null);
+      const event = new Event('input', { bubbles: true });
+      div.dispatchEvent(event);
+    }
+  };
+
+  const updateDescription = (teamId, content) => {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    const div = descRefs.current[teamId];
+    const cursorPosition = selection.anchorOffset;
+
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], formattedDescription: content }
+    }));
+
+    setTimeout(() => {
+      if (div.childNodes.length > 0) {
+        range.setStart(div.childNodes[0], Math.min(cursorPosition, div.childNodes[0].length));
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
       }
+    }, 0);
+  };
+
+  // Form handlers
+  const handleTaskInput = (teamId, value) => {
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], task: value }
+    }));
+  };
+
+  const handleDateChange = (teamId, field, value) => {
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], [field]: value }
+    }));
+  };
+
+  const handlePriorityChange = (teamId, value) => {
+    setProjects(prev => ({
+      ...prev,
+      [teamId]: { ...prev[teamId], priority: value }
+    }));
+  };
+
+  // Validation
+  const validateProject = (teamId) => {
+    const newErrors = {};
+    const project = projects[teamId];
+    
+    if (!project.task.trim()) newErrors.task = 'Task name is required';
+    if (!project.startDateTime) newErrors.startDateTime = 'Start date is required';
+    if (!project.endDateTime) newErrors.endDateTime = 'End date is required';
+    if (project.startDateTime && project.endDateTime && 
+        new Date(project.startDateTime) >= new Date(project.endDateTime)) {
+      newErrors.dateRange = 'End date must be after start date';
+    }
+    
+    setErrors(prev => ({ ...prev, [teamId]: newErrors }));
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Save project to database
+  const saveProject = (teamId) => {
+    const project = projects[teamId];
+    
+    const projectData = {
+      teamId: teamId,
+      task: project.task,
+      startDateTime: project.startDateTime,
+      endDateTime: project.endDateTime,
+      description: project.formattedDescription,
+      priority: project.priority
+    };
+
+    const headers = { 'userid': userId };
+
+    axios.post('http://localhost:5000/api/projects', projectData, { headers })
+      .then(response => {
+        setSuccessMessage(`Project "${project.task}" created successfully!`);
+        
+        // Reset form fields for new projects
+        setProjects(prev => ({
+          ...prev,
+          [teamId]: {
+            task: '',
+            startDateTime: '',
+            endDateTime: '',
+            description: '',
+            formattedDescription: '',
+            priority: 'medium'
+          }
+        }));
+        
+        // Refresh projects for this team
+        axios.get(`http://localhost:5000/api/projects/${teamId}`, { headers })
+          .then((projectsResponse) => {
+            setTeamProjects(prev => ({
+              ...prev,
+              [teamId]: projectsResponse.data
+            }));
+          });
+          
+        setTimeout(() => setSuccessMessage(null), 3000);
+      })
+      .catch(error => {
+        console.error("Error saving project:", error);
+        setErrors(prev => ({ 
+          ...prev, 
+          [teamId]: { ...prev[teamId], api: `Failed to save project: ${error.response ? error.response.data.error : error.message}` } 
+        }));
+      });
+  };
+
+  // Mark project as complete
+  const markProjectComplete = (projectId, teamId) => {
+    const headers = { 'userid': userId };
+    
+    axios.put(`http://localhost:5000/api/projects/${projectId}/complete`, {}, { headers })
+      .then(response => {
+        if (response.data.notificationId) {
+          setSuccessMessage(`Completion request sent to team owner for approval`);
+        } else {
+          setSuccessMessage(`Project marked as complete successfully!`);
+        }
+        
+        // Refresh projects for this team
+        axios.get(`http://localhost:5000/api/projects/${teamId}`, { headers })
+          .then((projectsResponse) => {
+            setTeamProjects(prev => ({
+              ...prev,
+              [teamId]: projectsResponse.data
+            }));
+          });
+          
+        // Also refresh notifications
+        fetchNotifications();
+          
+        setTimeout(() => setSuccessMessage(null), 3000);
+      })
+      .catch(error => {
+        console.error("Error marking project complete:", error);
+        setErrors(prev => ({ 
+          ...prev, 
+          api: `Failed to mark project as complete: ${error.response ? error.response.data.error : error.message}`
+        }));
+        setTimeout(() => setErrors(prev => ({ ...prev, api: null })), 3000);
+      });
+  };
+
+  // Delete project
+  const deleteProject = (projectId, teamId) => {
+    if (!window.confirm("Are you sure you want to delete this project?")) {
+      return;
+    }
+    
+    const headers = { 'userid': userId };
+    
+    axios.delete(`http://localhost:5000/api/projects/${projectId}`, { headers })
+      .then(response => {
+        setSuccessMessage(`Project deleted successfully!`);
+        
+        // Refresh projects for this team
+        axios.get(`http://localhost:5000/api/projects/${teamId}`, { headers })
+          .then((projectsResponse) => {
+            setTeamProjects(prev => ({
+              ...prev,
+              [teamId]: projectsResponse.data
+            }));
+          });
+          
+        setTimeout(() => setSuccessMessage(null), 3000);
+      })
+      .catch(error => {
+        console.error("Error deleting project:", error);
+        setErrors(prev => ({ 
+          ...prev, 
+          api: `Failed to delete project: ${error.response ? error.response.data.error : error.message}`
+        }));
+        setTimeout(() => setErrors(prev => ({ ...prev, api: null })), 3000);
+      });
+  };
+
+  // Handle notification action (approve/reject)
+  const handleNotificationAction = (notificationId, projectId, action) => {
+    const headers = { 'userid': userId };
+    
+    axios.put(`http://localhost:5000/api/projects/${projectId}/completion-request/${action}`, 
+      { notificationId }, 
+      { headers }
+    )
+      .then(response => {
+        setSuccessMessage(`Project completion request ${action}d successfully!`);
+        
+        // Refresh notifications
+        fetchNotifications();
+          
+        // Refresh all team projects
+        fetchTeamsAndProjects();
+          
+        setTimeout(() => setSuccessMessage(null), 3000);
+      })
+      .catch(error => {
+        console.error("Error handling notification:", error);
+        setErrors(prev => ({ 
+          ...prev, 
+          api: `Failed to ${action} request: ${error.response ? error.response.data.error : error.message}`
+        }));
+        setTimeout(() => setErrors(prev => ({ ...prev, api: null })), 3000);
+      });
+  };
+
+  // Confirm action
+  const handleConfirm = (teamId) => {
+    if (!validateProject(teamId)) return;
+    saveProject(teamId);
+    setExpandedIndex(null);
+  };
+
+  // Toggle project details
+  const toggleProjectDetails = (projectId) => {
+    if (expandedProjectId === projectId) {
+      setExpandedProjectId(null);
+    } else {
+      setExpandedProjectId(projectId);
+    }
+  };
+
+  // Determine priority color
+  const getPriorityColor = (priority) => {
+    switch(priority) {
+      case 'high': return 'priority-high';
+      case 'medium': return 'priority-medium';
+      case 'low': return 'priority-low';
+      default: return '';
+    }
+  };
+
+  // Check if the user is the team creator
+  const isTeamCreator = (teamCreatedBy) => {
+    return userId === teamCreatedBy;
+  };
+
+  // Parse notification content
+  const parseNotificationContent = (contentString) => {
+    try {
+      return JSON.parse(contentString);
+    } catch (e) {
+      console.error("Error parsing notification content:", e);
+      return { message: contentString };
+    }
+  };
+
+  // Filter notifications for completion requests
+  const completionRequestNotifications = notifications.filter(
+    notification => notification.type === 'completion_request' && notification.status === 'pending'
+  );
+
+  return (
+    <div className="dashboard">
+      <h1>Welcome to HR Dashboard</h1>
+      <h2>Your Role: {userRole}</h2>
+      <button onClick={() => navigate('/hr-reports')}>View Reports</button>
       
-      setErrors(prev => ({ ...prev, [teamId]: newErrors }));
-      return Object.keys(newErrors).length === 0;
-    };
-  
-    // Confirm action
-    const handleConfirm = (teamId) => {
-      if (!validateProject(teamId)) return;
-      console.log("Project saved:", teamId, projects[teamId]);
-      setExpandedIndex(null);
-    };
-  
-    return (
-      <div className="dashboard">
-        <h1>Welcome to WorkFlow Dashboard</h1>
-        <h2>Your Role: {userRole}</h2>
-  
-        
-  
-        
-  
+      {successMessage && (
+        <div className="success-message">
+          {successMessage}
+        </div>
+      )}
+
+      {errors.api && (
+        <div className="error-message global-error">
+          {errors.api}
+        </div>
+      )}
+
+      {/* Pending Notifications Section */}
+      {completionRequestNotifications.length > 0 && (
+        <div className="notifications-section">
+          <h3>Pending Approval Requests</h3>
+          <div className="notifications-list">
+            {completionRequestNotifications.map(notification => {
+              const content = parseNotificationContent(notification.content);
+              return (
+                <div key={notification.id} className="notification-item">
+                  <div className="notification-content">
+                    <p>{content.message}</p>
+                    <p className="notification-meta">
+                      Requested by: {notification.action_by_name || 'Unknown'}
+                    </p>
+                  </div>
+                  <div className="notification-actions">
+                    <button 
+                      className="approve-btn"
+                      onClick={() => handleNotificationAction(notification.id, content.projectId, 'approve')}
+                    >
+                      Approve
+                    </button>
+                    <button 
+                      className="reject-btn"
+                      onClick={() => handleNotificationAction(notification.id, content.projectId, 'reject')}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <h3>Teams You Created</h3>
+      {teams.length === 0 ? (
+        <div className="no-teams-message">
+          <p>No teams found. Please create a team first.</p>
+        </div>
+      ) : (
         <div className="stats-container">
           {teams.map(team => (
             <div 
@@ -136,101 +419,159 @@ const HRDashboard = () => {
               key={team.id}
             >
               <h3>{team.team_name}</h3>
-  
-              {userRole === 'employee' ? (
-                <div className="employee-view">
-                  <p>Current Task: {projects[team.id]?.task || 'No task assigned'}</p>
-                  <p>Priority: {projects[team.id]?.priority || 'N/A'}</p>
-                </div>
-              ) : (
-                <>
-                  <button 
-                    className="add-project-btn" 
-                    onClick={() => setExpandedIndex(expandedIndex === team.id ? null : team.id)}
-                  >
-                    + Add Project
-                  </button>
-  
-                  {expandedIndex === team.id && (
-                    <div className="project-popup">
-                      <div className="form-group">
-                        <label>Task Name:</label>
-                        <input
-                          type="text"
-                          value={projects[team.id]?.task || ''}
-                          onChange={(e) => handleTaskInput(team.id, e.target.value)}
-                          placeholder="Enter task name"
-                          className={errors[team.id]?.task ? 'error' : ''}
-                        />
-                        {errors[team.id]?.task && 
-                          <span className="error-message">{errors[team.id].task}</span>}
-                      </div>
-  
-                      <div className="form-group">
-                        <label>Priority</label>
-                        <select
-                          value={projects[team.id]?.priority || 'medium'}
-                          onChange={(e) => handlePriorityChange(team.id, e.target.value)}
-                          className="priority-select"
-                        >
-                          <option value="low">Low</option>
-                          <option value="medium">Medium</option>
-                          <option value="high">High</option>
-                        </select>
-                      </div>
-  
-                      <div className="form-group">
-                        <label>Schedule <span className="required">*</span></label>
-                        <div className="datetime-picker">
-                          <input
-                            type="datetime-local"
-                            value={projects[team.id]?.startDateTime || ''}
-                            onChange={(e) => handleDateChange(team.id, 'startDateTime', e.target.value)}
-                            className={errors[team.id]?.startDateTime ? 'error' : ''}
-                          />
-                          <span>to</span>
-                          <input
-                            type="datetime-local"
-                            value={projects[team.id]?.endDateTime || ''}
-                            min={projects[team.id]?.startDateTime}
-                            onChange={(e) => handleDateChange(team.id, 'endDateTime', e.target.value)}
-                            className={errors[team.id]?.endDateTime ? 'error' : ''}
-                          />
+              <p>Team Lead: {team.teamLeadName || 'Not assigned'}</p>
+
+              {/* Display existing projects */}
+              <div className="projects-list">
+                {teamProjects[team.id] && teamProjects[team.id].length > 0 ? (
+                  teamProjects[team.id].map(project => (
+                    <div key={project.id} className={`project-item ${project.status === 'completed' ? 'completed-project' : ''}`}>
+                      <div 
+                        className={`project-header ${getPriorityColor(project.priority)}`}
+                        onClick={() => toggleProjectDetails(project.id)}
+                      >
+                        <div className="project-title">
+                          {project.task_name}
+                          {project.status === 'completed' && <span className="completed-tag">✓ Completed</span>}
                         </div>
-                        {errors[team.id]?.dateRange && 
-                          <span className="error-message">{errors[team.id].dateRange}</span>}
-                      </div>
-  
-                      <div className="form-group">
-                        <label>Description</label>
-                        <div className="rich-text-toolbar">
-                          <button onClick={() => formatText(team.id, 'bold')}>B</button>
-                          <button onClick={() => formatText(team.id, 'italic')}>I</button>
-                          <button onClick={() => formatText(team.id, 'underline')}>U</button>
+                        <div className="project-priority">
+                          Priority: {project.priority.charAt(0).toUpperCase() + project.priority.slice(1)}
                         </div>
-                        <div
-                          ref={el => (descRefs.current[team.id] = el)}
-                          className="rich-text-editor"
-                          contentEditable
-                          onInput={(e) => updateDescription(team.id, e.currentTarget.innerHTML)}
-                          dangerouslySetInnerHTML={{ __html: projects[team.id]?.formattedDescription || '' }}
-                        />
                       </div>
-  
-                      <div className="action-buttons">
-                        <button className="confirm-btn" onClick={() => handleConfirm(team.id)}>
-                          Confirm
-                        </button>
-                      </div>
+                      
+                      {expandedProjectId === project.id && (
+                        <div className="project-details">
+                          <div className="project-dates">
+                            <div>Start: {formatDateForDisplay(project.start_datetime)}</div>
+                            <div>End: {formatDateForDisplay(project.end_datetime)}</div>
+                          </div>
+                          <div className="project-description">
+                            <div dangerouslySetInnerHTML={{ __html: project.description }} />
+                          </div>
+                          <div className="project-actions">
+                            {project.status !== 'completed' && (
+                              <button 
+                                className="complete-project-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  markProjectComplete(project.id, team.id);
+                                }}
+                              >
+                                Mark Complete
+                              </button>
+                            )}
+                            
+                            {/* Only show delete button for team creators */}
+                            {isTeamCreator(team.created_by) && (
+                              <button 
+                                className="delete-project-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteProject(project.id, team.id);
+                                }}
+                              >
+                                Delete Project
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </>
+                  ))
+                ) : (
+                  <p className="no-projects">No projects assigned yet.</p>
+                )}
+              </div>
+
+              <button 
+                className="add-project-btn" 
+                onClick={() => setExpandedIndex(expandedIndex === team.id ? null : team.id)}
+              >
+                + Add New Project
+              </button>
+
+              {expandedIndex === team.id && (
+                <div className="project-popup">
+                  <div className="form-group">
+                    <label>Task Name:</label>
+                    <input
+                      type="text"
+                      value={projects[team.id]?.task || ''}
+                      onChange={(e) => handleTaskInput(team.id, e.target.value)}
+                      placeholder="Enter task name"
+                      className={errors[team.id]?.task ? 'error' : ''}
+                    />
+                    {errors[team.id]?.task && 
+                      <span className="error-message">{errors[team.id].task}</span>}
+                  </div>
+
+                  <div className="form-group">
+                    <label>Priority</label>
+                    <select
+                      value={projects[team.id]?.priority || 'medium'}
+                      onChange={(e) => handlePriorityChange(team.id, e.target.value)}
+                      className="priority-select"
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Schedule <span className="required">*</span></label>
+                    <div className="datetime-picker">
+                      <input
+                        type="datetime-local"
+                        value={projects[team.id]?.startDateTime || ''}
+                        onChange={(e) => handleDateChange(team.id, 'startDateTime', e.target.value)}
+                        className={errors[team.id]?.startDateTime ? 'error' : ''}
+                      />
+                      <span>to</span>
+                      <input
+                        type="datetime-local"
+                        value={projects[team.id]?.endDateTime || ''}
+                        min={projects[team.id]?.startDateTime}
+                        onChange={(e) => handleDateChange(team.id, 'endDateTime', e.target.value)}
+                        className={errors[team.id]?.endDateTime ? 'error' : ''}
+                      />
+                    </div>
+                    {errors[team.id]?.dateRange && 
+                      <span className="error-message">{errors[team.id].dateRange}</span>}
+                  </div>
+
+                  <div className="form-group">
+                    <label>Description</label>
+                    <div className="rich-text-toolbar">
+                      <button onClick={() => formatText(team.id, 'bold')}>B</button>
+                      <button onClick={() => formatText(team.id, 'italic')}>I</button>
+                      <button onClick={() => formatText(team.id, 'underline')}>U</button>
+                    </div>
+                    <div
+                      ref={el => (descRefs.current[team.id] = el)}
+                      className="rich-text-editor"
+                      contentEditable
+                      onInput={(e) => updateDescription(team.id, e.currentTarget.innerHTML)}
+                      dangerouslySetInnerHTML={{ __html: projects[team.id]?.formattedDescription || '' }}
+                    />
+                  </div>
+
+                  <div className="action-buttons">
+                    <button className="confirm-btn" onClick={() => handleConfirm(team.id)}>
+                      Confirm
+                    </button>
+                  </div>
+                  
+                  {errors[team.id]?.api && 
+                    <span className="error-message">{errors[team.id].api}</span>}
+                </div>
               )}
             </div>
           ))}
         </div>
-      </div>
-    );
-  };
+      )}
+    </div>
+  );
+};
 
 export default HRDashboard;
