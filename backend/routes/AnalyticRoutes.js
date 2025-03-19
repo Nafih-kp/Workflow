@@ -4,7 +4,7 @@ const router = express.Router();
 const mysql = require("mysql2/promise"); // Using promise-based version for cleaner async code
 
 // Database connection pool
-const db = mysql.createPool({
+const db = mysql.createConnection({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
@@ -17,7 +17,7 @@ const db = mysql.createPool({
 // Get overall project completion statistics
 router.get("/overall", async (req, res) => {
   try {
-    const [results] = await pool.query(`
+    const [results] = await db.query(`
       SELECT 
         COUNT(*) AS total_projects,
         SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_projects,
@@ -37,7 +37,7 @@ router.get("/overall", async (req, res) => {
 // Get completion statistics by team
 router.get("/by-team", async (req, res) => {
   try {
-    const [results] = await pool.query(`
+    const [results] = await db.query(`
       SELECT 
         t.id AS team_id,
         t.name AS team_name,
@@ -77,7 +77,7 @@ router.get("/timeline", async (req, res) => {
   }
   
   try {
-    const [results] = await pool.query(`
+    const [results] = await db.query(`
       SELECT 
         DATE_FORMAT(completed_date, ?) AS time_period,
         COUNT(*) AS completed_count
@@ -99,7 +99,7 @@ router.get("/timeline", async (req, res) => {
 // Get project completion by priority
 router.get("/by-priority", async (req, res) => {
   try {
-    const [results] = await pool.query(`
+    const [results] = await db.query(`
       SELECT 
         priority,
         COUNT(*) AS total_projects,
@@ -122,7 +122,7 @@ router.get("/by-priority", async (req, res) => {
 // Get user performance analytics
 router.get("/user-performance", async (req, res) => {
   try {
-    const [results] = await pool.query(`
+    const [results] = await db.query(`
       SELECT 
         u.id AS user_id,
         u.name AS user_name,
@@ -147,7 +147,7 @@ router.get("/user-performance", async (req, res) => {
 // Get completion status by task duration (time buckets)
 router.get("/by-duration", async (req, res) => {
   try {
-    const [results] = await pool.query(`
+    const [results] = await db.query(`
       SELECT 
         CASE 
           WHEN TIMESTAMPDIFF(DAY, start_datetime, end_datetime) <= 7 THEN '0-7 days'
@@ -176,7 +176,7 @@ router.get("/team/:teamId", async (req, res) => {
   
   try {
     // Get basic team stats
-    const [teamStats] = await pool.query(`
+    const [teamStats] = await db.query(`
       SELECT 
         COUNT(*) AS total_projects,
         SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_projects,
@@ -188,7 +188,7 @@ router.get("/team/:teamId", async (req, res) => {
     `, [teamId]);
     
     // Get completion trend over time for this team
-    const [completionTrend] = await pool.query(`
+    const [completionTrend] = await db.query(`
       SELECT 
         DATE_FORMAT(completed_date, '%Y-%m') AS month,
         COUNT(*) AS completed_count
@@ -202,7 +202,7 @@ router.get("/team/:teamId", async (req, res) => {
     `, [teamId]);
     
     // Get member performance within this team
-    const [memberPerformance] = await pool.query(`
+    const [memberPerformance] = await db.query(`
       SELECT 
         u.id AS user_id,
         u.name AS user_name,
@@ -231,7 +231,7 @@ router.get("/dashboard", async (req, res) => {
   try {
     // Run multiple queries concurrently
     const [overallStats, teamStats, timeline, priorityStats, durationStats] = await Promise.all([
-      pool.query(`
+      db.query(`
         SELECT 
           COUNT(*) AS total_projects,
           SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_projects,
@@ -239,7 +239,7 @@ router.get("/dashboard", async (req, res) => {
           ROUND((SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) / COUNT(*)) * 100, 2) AS completion_rate
         FROM projects
       `),
-      pool.query(`
+      db.query(`
         SELECT 
           t.id AS team_id,
           t.name AS team_name,
@@ -251,7 +251,7 @@ router.get("/dashboard", async (req, res) => {
         ORDER BY COUNT(p.id) DESC
         LIMIT 5
       `),
-      pool.query(`
+      db.query(`
         SELECT 
           DATE_FORMAT(completed_date, '%Y-%m') AS month,
           COUNT(*) AS completed_count
@@ -262,7 +262,7 @@ router.get("/dashboard", async (req, res) => {
         GROUP BY month
         ORDER BY month
       `),
-      pool.query(`
+      db.query(`
         SELECT 
           priority,
           COUNT(*) AS total_projects,
@@ -271,7 +271,7 @@ router.get("/dashboard", async (req, res) => {
         WHERE priority IS NOT NULL
         GROUP BY priority
       `),
-      pool.query(`
+      db.query(`
         SELECT 
           CASE 
             WHEN TIMESTAMPDIFF(DAY, start_datetime, end_datetime) <= 7 THEN '0-7 days'

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { BrowserRouter as Router, Route, Routes, Navigate, Link } from "react-router-dom";
 import "./App.css";
-import Tasks from "./components/Tasks";
+import Tasks from "./components/TaskAnalyticsDashboard.js";
 import Team from "./components/Team";
 import Login from "./components/Login";
 import Chat from "./components/Chat";
@@ -56,7 +56,7 @@ function App() {
               </div>
               <ul className="nav-links">
                 <li><Link to="/dashboard">Dashboard</Link></li>
-                <li><Link to="/tasks">Tasks</Link></li>
+                <li><Link to="/tasks">Task Analytics</Link></li>
                 <li><Link to="/calendar">Calendar</Link></li>
                 <li><Link to="/chat">Chat</Link></li>
                 <li><Link to="/brainstorm">Brainstorm</Link></li>
