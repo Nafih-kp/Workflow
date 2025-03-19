@@ -39,7 +39,7 @@ const HRDashboard = () => {
   const fetchTeamsAndProjects = async () => {
     try {
       const headers = { userid: userId, adminid: userId };
-      const teamsResponse = await axios.get("http://localhost:5000/api/teams", { headers });
+      const teamsResponse = await axios.get("http://localhost:5000/api/dash/teams", { headers });
       setTeams(teamsResponse.data);
 
       const initialProjects = teamsResponse.data.reduce((acc, team) => ({
@@ -56,7 +56,7 @@ const HRDashboard = () => {
       setProjects(initialProjects);
 
       const projectsResponses = await Promise.all(
-        teamsResponse.data.map(team => axios.get(`http://localhost:5000/api/projects/${team.id}`, { headers }))
+        teamsResponse.data.map(team => axios.get(`http://localhost:5000/api/dash/projects/${team.id}`, { headers }))
       );
       
       const projectsData = teamsResponse.data.reduce((acc, team, index) => ({
@@ -171,7 +171,7 @@ const HRDashboard = () => {
 
     const headers = { 'userid': userId };
 
-    axios.post('http://localhost:5000/api/projects', projectData, { headers })
+    axios.post('http://localhost:5000/api/dash/projects', projectData, { headers })
       .then(response => {
         setSuccessMessage(`Project "${project.task}" created successfully!`);
         
@@ -189,7 +189,7 @@ const HRDashboard = () => {
         }));
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/projects/${teamId}`, { headers })
+        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`, { headers })
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,
@@ -212,7 +212,7 @@ const HRDashboard = () => {
   const markProjectComplete = (projectId, teamId) => {
     const headers = { 'userid': userId };
     
-    axios.put(`http://localhost:5000/api/projects/${projectId}/complete`, {}, { headers })
+    axios.put(`http://localhost:5000/api/dash/projects/${projectId}/complete`, {}, { headers })
       .then(response => {
         if (response.data.notificationId) {
           setSuccessMessage(`Completion request sent to team owner for approval`);
@@ -221,7 +221,7 @@ const HRDashboard = () => {
         }
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/projects/${teamId}`, { headers })
+        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`, { headers })
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,
@@ -252,7 +252,7 @@ const HRDashboard = () => {
     
     const headers = { 'userid': userId };
     
-    axios.delete(`http://localhost:5000/api/projects/${projectId}`, { headers })
+    axios.delete(`http://localhost:5000/api/dash/projects/${projectId}`, { headers })
       .then(response => {
         setSuccessMessage(`Project deleted successfully!`);
         
@@ -281,7 +281,7 @@ const HRDashboard = () => {
   const handleNotificationAction = (notificationId, projectId, action) => {
     const headers = { 'userid': userId };
     
-    axios.put(`http://localhost:5000/api/projects/${projectId}/completion-request/${action}`, 
+    axios.put(`http://localhost:5000/api/dash/projects/${projectId}/completion-request/${action}`, 
       { notificationId }, 
       { headers }
     )

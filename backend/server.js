@@ -187,7 +187,7 @@ app.post("/api/login", (req, res) => {
 
 // Use routes
 app.use("/api", teamRoutes);
-app.use("/api", dashboardRoutes);
+app.use("/api/dash", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/hr", hrRoutes);

@@ -255,103 +255,38 @@ router.delete("/projects/:projectId", (req, res) => {
 });
 
 router.get("/teams", (req, res) => {
-  const loggedInAdminId = req.headers["adminid"];
-  const loggedInHrId = req.headers["hrid"]; 
-  const loggedInUserId = req.headers["userid"];
+  try {
+    const { adminid, hrid, userid } = req.headers;
+    const userId = adminid || hrid || userid;
 
-  console.log("Headers received:", req.headers);
-  
-  // For admin users - show teams they created
-  if (loggedInAdminId) {
-    console.log(`Fetching teams for admin ID: ${loggedInAdminId}`);
-    db.query("SELECT * FROM teams WHERE created_by = ?", [loggedInAdminId], (err, result) => {
-      processTeamsQuery(err, result, res);
-    });
-  }
-  // For HR users - show teams they created OR are members of
-  else if (loggedInHrId) {
-    console.log(`Fetching teams for HR ID: ${loggedInHrId}`);
+    if (!userId) {
+      return res.status(400).json({ error: "No valid user ID provided" });
+    }
+
     const query = `
       SELECT * FROM teams 
       WHERE created_by = ? 
          OR FIND_IN_SET(?, members) > 0 
          OR team_lead = ?
     `;
-    
-    db.query(
-      query,
-      [loggedInHrId, loggedInHrId, loggedInHrId],
-      (err, result) => {
-        if (err) {
-          console.error("DB error fetching HR teams:", err);
-          return res.status(500).json({ error: err.message });
-        }
-        console.log(`Found ${result.length} teams for HR ${loggedInHrId}`);
-        processTeamsQuery(err, result, res);
-      }
-    );
-  }
-  // For employees - show teams they are members of
-  else if (loggedInUserId) {
-    console.log(`Fetching teams for employee ID: ${loggedInUserId}`);
-    const query = `
-      SELECT * FROM teams 
-      WHERE FIND_IN_SET(?, members) > 0 
-         OR team_lead = ? 
-         OR created_by = ?
-    `;
-    
-    db.query(query, [loggedInUserId, loggedInUserId, loggedInUserId], (err, result) => {
+
+    const values = [userId, userId, userId];
+
+    db.query(query, values, (err, result) => {
       if (err) {
-        console.error("DB error fetching employee teams:", err);
-        return res.status(500).json({ error: err.message });
+        return res.status(500).json({ error: "Database error" });
       }
-      console.log(`Found ${result.length} teams for employee ${loggedInUserId}`);
-      processTeamsQuery(err, result, res);
+      res.json(result); // Instead of { success: true, teams: result }
+
     });
+
+  } catch (error) {
+    res.status(500).json({ error: "Internal Server Error" });
   }
-  
-  // Fallback - no role header provided
-  else {
-    console.log("No role header provided. Looking for any role header that might be lowercase.");
-    
-    // Check if headers might be lowercase due to Express normalization
-    const adminId = req.headers["adminid"] || req.headers["Adminid"] || req.headers["AdminId"];
-    const hrId = req.headers["hrid"] || req.headers["Hrid"] || req.headers["HrId"];
-    const employeeId = req.headers["employeeid"] || req.headers["Employeeid"] || req.headers["EmployeeId"];
-    
-    if (adminId) {
-      console.log(`Fetching teams for admin ID (lowercase): ${adminId}`);
-      db.query("SELECT * FROM teams WHERE created_by = ?", [adminId], (err, result) => {
-        processTeamsQuery(err, result, res);
-      });
-    } else if (hrId) {
-      console.log(`Fetching teams for HR ID (lowercase): ${hrId}`);
-      const query = `
-        SELECT * FROM teams 
-        WHERE created_by = ? 
-           OR FIND_IN_SET(?, members) > 0 
-           OR team_lead = ?
-      `;
-      db.query(query, [hrId, hrId, hrId], (err, result) => {
-        processTeamsQuery(err, result, res);
-      });
-    } else if (employeeId) {
-      console.log(`Fetching teams for employee ID (lowercase): ${employeeId}`);
-      db.query(
-        "SELECT * FROM teams WHERE FIND_IN_SET(?, members) > 0 OR team_lead = ? OR created_by = ?", 
-        [employeeId, employeeId, employeeId], 
-        (err, result) => {
-          processTeamsQuery(err, result, res);
-        }
-      );
-    } else {
-      console.log("Fetching all teams (no role header found at all)");
-      db.query("SELECT * FROM teams", (err, result) => {
-        processTeamsQuery(err, result, res);
-      });
-    }
-  }
+});
+
+
+
 
   // Fixed processTeamsQuery function to properly handle the response
   function processTeamsQuery(err, teamsResult, res) {
@@ -392,8 +327,7 @@ router.get("/teams", (req, res) => {
       console.log("Enhanced teams data:", enhancedTeams);
       res.json(enhancedTeams);
     });
-  }
-});
+  };
 
 // API to get notifications for a user
 router.get("/notifications", (req, res) => {
