@@ -5,7 +5,6 @@ import Tasks from "./components/TaskAnalyticsDashboard.js";
 import Team from "./components/Team";
 import Login from "./components/Login";
 import Chat from "./components/Chat";
-import Brainstorm from "./components/Brainstorm";
 import MeetingCalendar from "./components/Calendar";
 import AdminDashboard from "./pages/AdminDashboard";
 import HRDashboard from "./pages/HRDashboard";
@@ -56,10 +55,11 @@ function App() {
               </div>
               <ul className="nav-links">
                 <li><Link to="/dashboard">Dashboard</Link></li>
-                <li><Link to="/tasks">Task Analytics</Link></li>
+                {(user?.role === 'admin' || user?.role === 'hr') && (
+                  <li><Link to="/tasks">Task Analytics</Link></li>
+                )} 
                 <li><Link to="/calendar">Calendar</Link></li>
                 <li><Link to="/chat">Chat</Link></li>
-                <li><Link to="/brainstorm">Brainstorm</Link></li>
                 {/* Only show Team link for admin/hr */}
                 {(user?.role === 'admin' || user?.role === 'hr') && (
                   <li><Link to="/team">Team</Link></li>
@@ -107,14 +107,6 @@ function App() {
                   element={
                     <ProtectedRoute user={user} allowedRoles={['admin', 'hr']}>
                       <Team />
-                    </ProtectedRoute>
-                  } 
-                />
-                <Route 
-                  path="/brainstorm" 
-                  element={
-                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
-                      <Brainstorm />
                     </ProtectedRoute>
                   } 
                 />

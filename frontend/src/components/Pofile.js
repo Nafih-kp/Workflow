@@ -8,6 +8,9 @@ const Profile = () => {
   const [user, setUser] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({ name: "", email: "", role: "" });
+  const [updateError, setUpdateError] = useState("");
+  const [updateSuccess, setUpdateSuccess] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
   
   // Admin related states
   const [hrCode, setHrCode] = useState("");
@@ -76,16 +79,47 @@ const Profile = () => {
     }
   }, []);
 
+  // Fetch user profile from backend
+  const fetchUserProfile = useCallback(async (userId) => {
+    try {
+      const response = await axios.get(`http://localhost:5000/api/Profile/${userId}`);
+      
+      if (response.data && response.data.success) {
+        return response.data.user;
+      }
+      return null;
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem("user"));
     console.log("Stored user:", storedUser);
     
     if (storedUser) {
-      setUser(storedUser);
-      setFormData({ 
-        name: storedUser.name, 
-        email: storedUser.email, 
-        role: storedUser.role 
+      // Try to fetch the latest user data from backend
+      fetchUserProfile(storedUser.id).then(latestUserData => {
+        if (latestUserData) {
+          // Update with the latest data from server
+          const updatedUser = { ...storedUser, ...latestUserData };
+          localStorage.setItem("user", JSON.stringify(updatedUser));
+          setUser(updatedUser);
+          setFormData({ 
+            name: updatedUser.name, 
+            email: updatedUser.email, 
+            role: updatedUser.role 
+          });
+        } else {
+          // Fallback to stored data if fetch fails
+          setUser(storedUser);
+          setFormData({ 
+            name: storedUser.name, 
+            email: storedUser.email, 
+            role: storedUser.role 
+          });
+        }
       });
 
       if (storedUser.role === "admin") {
@@ -98,101 +132,172 @@ const Profile = () => {
     } else {
       navigate("/login");
     }
-  }, [navigate, fetchHrInviteCode, fetchEmployeeInviteCode]);
+  }, [navigate, fetchHrInviteCode, fetchEmployeeInviteCode, fetchUserProfile]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSave = () => {
-    const updatedUser = { ...user, ...formData };
-    localStorage.setItem("user", JSON.stringify(updatedUser));
-    setUser(updatedUser);
-    setIsEditing(false);
-    alert("Profile updated!");
+  const handleSave = async () => {
+    try {
+      setIsUpdating(true);
+      setUpdateError("");
+      setUpdateSuccess("");
+      
+      // Validate input
+      if (!formData.name.trim()) {
+        setUpdateError("Name cannot be empty");
+        setIsUpdating(false);
+        return;
+      }
+      
+      // Call API to update profile
+      const response = await axios.put(
+        `http://localhost:5000/api/Profile/update/${user.id}`,
+        { name: formData.name }
+      );
+      
+      if (response.data && response.data.success) {
+        // Update local state with returned user data
+        const updatedUser = response.data.user;
+        
+        // Update localStorage
+        const storedUser = JSON.parse(localStorage.getItem("user"));
+        const mergedUser = { ...storedUser, ...updatedUser };
+        localStorage.setItem("user", JSON.stringify(mergedUser));
+        
+        // Update component state
+        setUser(mergedUser);
+        setIsEditing(false);
+        setUpdateSuccess("Profile updated successfully!");
+        
+        // Clear success message after 3 seconds
+        setTimeout(() => setUpdateSuccess(""), 3000);
+      } else {
+        setUpdateError(response.data?.message || "Failed to update profile");
+      }
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      setUpdateError(
+        error.response?.data?.message || 
+        "An error occurred while updating your profile"
+      );
+    } finally {
+      setIsUpdating(false);
+    }
   };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setUpdateError("");
+    // Reset form data to current user data
+    setFormData({
+      name: user.name,
+      email: user.email,
+      role: user.role
+    });
+  };
+
+  if (!user) {
+    return (
+      <div className="profile-container">
+        <h1>My Profile</h1>
+        <p>Loading...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="profile-container">
       <h1>My Profile</h1>
-      {user ? (
-        <div className="profile-card">
-          <div className="profile-info">
-            <label>Name:</label>
-            {isEditing ? (
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-              />
-            ) : (
-              <p>{user.name}</p>
-            )}
-          </div>
-
-          <div className="profile-info">
-            <label>Email:</label>
-            <p>{user.email}</p>
-          </div>
-
-          <div className="profile-info">
-            <label>Role:</label>
-            <p className="role">{user.role}</p>
-          </div>
-
-          {/* Admin Section */}
-          {user.role === "admin" && (
-            <div className="hr-access-section">
-              <h3>HR Access Management</h3>
-              {isLoading ? (
-                <p className="loading-code">Loading access code...</p>
-              ) : hrCode ? (
-                <div className="access-details">
-                  <p>HR Access Code: <strong>{hrCode}</strong></p>
-                  <p>Share this code with HR personnel during registration.</p>
-                </div>
-              ) : (
-                <p className="no-code">No access code available.</p>
-              )}
-            </div>
+      <div className="profile-card">
+        <div className="profile-info">
+          <label>Name:</label>
+          {isEditing ? (
+            <input
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              className={!formData.name.trim() ? "input-error" : ""}
+            />
+          ) : (
+            <p>{user.name}</p>
           )}
-
-          {/* HR Section */}
-          {user.role === "hr" && (
-            <div className="employee-access-section">
-              <h3>Employee Access Management</h3>
-              {isLoading ? (
-                <p className="loading-code">Loading access code...</p>
-              ) : employeeCode ? (
-                <div className="access-details">
-                  <p>Employee Access Code: <strong>{employeeCode}</strong></p>
-                  <p>Share this code with employees during registration.</p>
-                </div>
-              ) : (
-                <p className="no-code">No access code available.</p>
-              )}
-            </div>
-          )}
-
-          <div className="profile-actions">
-            {isEditing ? (
-              <>
-                <button className="save-btn" onClick={handleSave}>Save</button>
-                <button className="cancel-btn" onClick={() => setIsEditing(false)}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button className="edit-btn" onClick={() => setIsEditing(true)}>
-                Edit Profile
-              </button>
-            )}
-          </div>
         </div>
-      ) : (
-        <p>Loading...</p>
-      )}
+
+        <div className="profile-info">
+          <label>Email:</label>
+          <p>{user.email}</p>
+        </div>
+
+        <div className="profile-info">
+          <label>Role:</label>
+          <p className="role">{user.role}</p>
+        </div>
+
+        {/* Admin Section */}
+        {user.role === "admin" && (
+          <div className="hr-access-section">
+            <h3>HR Access Management</h3>
+            {isLoading ? (
+              <p className="loading-code">Loading access code...</p>
+            ) : hrCode ? (
+              <div className="access-details">
+                <p>HR Access Code: <strong>{hrCode}</strong></p>
+                <p>Share this code with HR personnel during registration.</p>
+              </div>
+            ) : (
+              <p className="no-code">No access code available.</p>
+            )}
+          </div>
+        )}
+
+        {/* HR Section */}
+        {user.role === "hr" && (
+          <div className="employee-access-section">
+            <h3>Employee Access Management</h3>
+            {isLoading ? (
+              <p className="loading-code">Loading access code...</p>
+            ) : employeeCode ? (
+              <div className="access-details">
+                <p>Employee Access Code: <strong>{employeeCode}</strong></p>
+                <p>Share this code with employees during registration.</p>
+              </div>
+            ) : (
+              <p className="no-code">No access code available.</p>
+            )}
+          </div>
+        )}
+
+        {updateError && <div className="error-message">{updateError}</div>}
+        {updateSuccess && <div className="success-message">{updateSuccess}</div>}
+
+        <div className="profile-actions">
+          {isEditing ? (
+            <>
+              <button 
+                className="save-btn" 
+                onClick={handleSave} 
+                disabled={isUpdating}
+              >
+                {isUpdating ? "Saving..." : "Save"}
+              </button>
+              <button 
+                className="cancel-btn" 
+                onClick={handleCancel}
+                disabled={isUpdating}
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button className="edit-btn" onClick={() => setIsEditing(true)}>
+              Edit Profile
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

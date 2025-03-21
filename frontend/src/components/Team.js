@@ -13,6 +13,8 @@ const Team = () => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
+  const [userTeamInfo, setUserTeamInfo] = useState({});
+  const [hoveredUser, setHoveredUser] = useState(null);
 
   // Fetch current user and team data on component mount
   useEffect(() => {
@@ -50,6 +52,10 @@ const Team = () => {
         
         // Fetch existing teams
         await fetchTeams();
+
+        // Fetch user team and project information
+        const userTeamsResponse = await axios.get("http://localhost:5000/api/user-teams-info");
+        setUserTeamInfo(userTeamsResponse.data);
       } catch (error) {
         console.error("Error in initialization:", error);
       } finally {
@@ -81,8 +87,6 @@ const Team = () => {
     }
   };
   
-  
-
   // Handle selection of members
   const handleMemberSelection = (id) => {
     setSelectedMembers(prev =>
@@ -102,7 +106,8 @@ const Team = () => {
         teamName,
         members: selectedMembers,
         teamLead,
-        createdBy: currentUser.id,    });
+        createdBy: currentUser.id,    
+      });
       
       alert("Team created successfully!");
       
@@ -140,6 +145,48 @@ const Team = () => {
       const user = users.find(u => u.id === parseInt(id));
       return user ? user.name : `Unknown (${id})`;
     }).join(", ");
+  };
+
+  // Handle mouse over on user
+  const handleMouseOver = (userId) => {
+    setHoveredUser(userId);
+  };
+
+  // Handle mouse out on user
+  const handleMouseOut = () => {
+    setHoveredUser(null);
+  };
+
+  // Render team and project info tooltip for a user
+  const renderUserTeamInfo = (userId) => {
+    if (!userTeamInfo[userId] || userTeamInfo[userId].length === 0) {
+      return <div className="user-team-tooltip">Not a member of any team with active projects</div>;
+    }
+
+    return (
+      <div className="user-team-tooltip">
+        <h4>Team Memberships:</h4>
+        {userTeamInfo[userId].map((info, index) => (
+          <div key={index} className="team-info-item">
+            <div><strong>Team:</strong> {info.team_name}</div>
+            {info.projects && info.projects.length > 0 ? (
+              <>
+                <div><strong>Active Projects:</strong></div>
+                <ul className="project-list">
+                  {info.projects.map((project, pidx) => (
+                    <li key={pidx} className={`priority-${project.priority}`}>
+                      {project.task_name} (Priority: {project.priority})
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <div><em>No active projects</em></div>
+            )}
+          </div>
+        ))}
+      </div>
+    );
   };
 
   return (
@@ -180,15 +227,24 @@ const Team = () => {
               <p>Check the unified_relationships table to make sure proper relationships exist.</p>
             </div>
           ) : (
-            <ul>
+            <ul className="member-selection-list">
               {availableMembers.map((user) => (
-                <li key={user.id}>
-                  <input
-                    type="checkbox"
-                    checked={selectedMembers.includes(user.id)}
-                    onChange={() => handleMemberSelection(user.id)}
-                  />
-                  {user.name} - {user.role}
+                <li key={user.id} className="member-list-item">
+                  <div 
+                    className="member-info"
+                    onMouseOver={() => handleMouseOver(user.id)}
+                    onMouseOut={handleMouseOut}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedMembers.includes(user.id)}
+                      onChange={() => handleMemberSelection(user.id)}
+                    />
+                    {user.name} - {user.role}
+                    
+                    {/* Tooltip that appears on hover */}
+                    {hoveredUser === user.id && renderUserTeamInfo(user.id)}
+                  </div>
                 </li>
               ))}
             </ul>

@@ -103,7 +103,7 @@ const AdminDashboard = () => {
       });
       
     // Fetch notifications
-    axios.get("http://localhost:5000/api/notifications", { headers })
+    axios.get("http://localhost:5000/api/dash/notifications", { headers })
       .then((response) => {
         console.log("Notifications fetched:", response.data);
         setNotifications(response.data);
@@ -272,7 +272,7 @@ const AdminDashboard = () => {
           });
           
         // Also refresh notifications
-        axios.get("http://localhost:5000/api/notifications", { headers })
+        axios.get("http://localhost:5000/api/dash/notifications", { headers })
           .then((notificationsResponse) => {
             setNotifications(notificationsResponse.data);
           });
@@ -336,7 +336,7 @@ const AdminDashboard = () => {
         setSuccessMessage(`Project completion request ${action}d successfully!`);
         
         // Refresh notifications
-        axios.get("http://localhost:5000/api/notifications", { headers })
+        axios.get("http://localhost:5000/api/dash/notifications", { headers })
           .then((notificationsResponse) => {
             setNotifications(notificationsResponse.data);
           });

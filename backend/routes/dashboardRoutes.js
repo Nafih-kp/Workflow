@@ -237,20 +237,34 @@ router.delete("/projects/:projectId", (req, res) => {
       return res.status(403).json({ error: "Only team creator can delete projects" });
     }
     
-    // Delete the project
-    db.query("DELETE FROM projects WHERE id = ?", [projectId], (err, deleteResult) => {
-      if (err) {
-        return res.status(500).json({ error: err.message });
-      }
-      
-      // Also delete any notifications related to this project
-      db.query("DELETE FROM notifications WHERE related_project_id = ?", [projectId]);
-      
-      res.json({ 
-        message: "Project deleted successfully",
-        projectId: projectId
+   // Delete the project
+db.query("DELETE FROM projects WHERE id = ?", [projectId], (err, deleteResult) => {
+  if (err) {
+    return res.status(500).json({ error: err.message });
+  }
+
+  // Check if there are notifications related to this project
+  db.query("SELECT COUNT(*) AS count FROM notifications WHERE related_project_id = ?", [projectId], (err, result) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+
+    if (result[0].count > 0) {
+      // If notifications exist, delete them
+      db.query("DELETE FROM notifications WHERE related_project_id = ?", [projectId], (err) => {
+        if (err) {
+          return res.status(500).json({ error: err.message });
+        }
       });
+    }
+
+    res.json({ 
+      message: "Project deleted successfully",
+      projectId: projectId
     });
+  });
+});
+
   });
 });
 
@@ -264,10 +278,12 @@ router.get("/teams", (req, res) => {
     }
 
     const query = `
-      SELECT * FROM teams 
-      WHERE created_by = ? 
-         OR FIND_IN_SET(?, members) > 0 
-         OR team_lead = ?
+      SELECT t.*, u.name AS teamLeadName
+      FROM teams t
+      LEFT JOIN users u ON t.team_lead = u.id
+      WHERE t.created_by = ? 
+         OR FIND_IN_SET(?, t.members) > 0 
+         OR t.team_lead = ?
     `;
 
     const values = [userId, userId, userId];

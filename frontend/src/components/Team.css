@@ -121,4 +121,227 @@
     .team ul {
       grid-template-columns: 1fr;
     }
+    
   }
+  .team {
+    padding: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  
+  .team h2 {
+    margin-bottom: 20px;
+    color: #333;
+  }
+  
+  .team h3 {
+    margin-top: 20px;
+    margin-bottom: 10px;
+    color: #444;
+  }
+  
+  .team input[type="text"] {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+  
+  .team select {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+  
+  .team button {
+    background-color: #4caf50;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+  
+  .team button:hover {
+    background-color: #45a049;
+  }
+  
+  .team button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+  }
+  
+  .team ul {
+    list-style: none;
+    padding: 0;
+  }
+  
+  .team li {
+    padding: 5px 0;
+  }
+  
+  .team-list {
+    margin-top: 40px;
+    border-top: 1px solid #eee;
+    padding-top: 20px;
+  }
+  
+  .team-item {
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    margin-bottom: 10px;
+  }
+  
+  .team-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  
+  .team-details p {
+    margin: 5px 0;
+  }
+  
+  
+ 
+  
+  .no-members-message {
+    background-color: #fff3cd;
+    border: 1px solid #ffeeba;
+    padding: 15px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+  
+  .no-members-message ul {
+    margin-top: 10px;
+    padding-left: 20px;
+    list-style-type: disc;
+  }
+  
+  .current-user-info {
+    background-color: #e9f7ef;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+  
+  /* New styles for member selection and tooltips */
+  .member-selection-list {
+    margin-bottom: 20px;
+  }
+  
+  
+  
+  
+  
+  .member-info input[type="checkbox"] {
+    margin-right: 10px;
+  }
+  
+  
+  
+  
+  
+  .team-info-item {
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #eee;
+  }
+  
+  .team-info-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  
+  .project-list {
+    padding-left: 15px !important;
+    margin-top: 5px;
+  }
+  
+  .priority-high {
+    color: #d32f2f;
+    font-weight: bold;
+  }
+  
+  .priority-medium {
+    color: #ff9800;
+  }
+  
+  .priority-low {
+    color: #4caf50;
+  }
+  /* Modify only the tooltip-related CSS */
+.user-team-tooltip {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 300px;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  margin-left: 15px;
+}
+
+.user-team-tooltip:before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-right: 10px solid #ddd;
+}
+
+/* Make sure member-info has proper positioning for tooltip placement */
+.member-info {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  z-index: 1; /* Lower z-index than the tooltip */
+}
+
+/* Ensure the member list item has enough space */
+.member-list-item {
+  position: relative;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+  min-height: 40px;
+  z-index: 1; /* Lower z-index than the tooltip */
+}
+
+/* For responsive behavior, adjust tooltip on small screens */
+@media (max-width: 768px) {
+  .user-team-tooltip {
+    left: 0;
+    top: 100%;
+    transform: none;
+    margin-left: 0;
+    margin-top: 10px;
+    width: 100%;
+  }
+  
+  .user-team-tooltip:before {
+    left: 20px;
+    top: -10px;
+    transform: none;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-bottom: 10px solid #ddd;
+    border-top: none;
+  }
+}

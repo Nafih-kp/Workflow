@@ -40,7 +40,7 @@ const EmployeeDashboard = () => {
         // Fetch projects for each team
         const projectsResponses = await Promise.all(
           teamsResponse.data.map(team => 
-            axios.get(`http://localhost:5000/api/projects/${team.id}`, { headers })
+            axios.get(`http://localhost:5000/api/dash/projects/${team.id}`, { headers })
           )
         );
         
@@ -61,7 +61,7 @@ const EmployeeDashboard = () => {
   const fetchNotifications = async () => {
     try {
       const headers = { userid: userId };
-      const response = await axios.get("http://localhost:5000/api/employee/notifications", { headers });
+      const response = await axios.get("http://localhost:5000/api/dash/notifications", { headers });
       setNotifications(response.data);
     } catch (error) {
       console.error("Error fetching notifications:", error);
@@ -76,12 +76,16 @@ const EmployeeDashboard = () => {
   const markProjectComplete = (projectId, teamId) => {
     const headers = { userid: userId };
     
-    axios.put(`http://localhost:5000/api/dash/employee/projects/${projectId}/complete`, {}, { headers })
+    axios.put(`http://localhost:5000/api/dash/projects/${projectId}/complete`, {}, { headers })
       .then(response => {
-        setSuccessMessage("Project completion request submitted successfully!");
+        if (response.data.notificationId) {
+          setSuccessMessage("Project completion request submitted successfully!");
+        } else {
+          setSuccessMessage("Project marked as complete successfully!");
+        }
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/dash/employee/projects/${teamId}`, { headers })
+        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`, { headers })
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,

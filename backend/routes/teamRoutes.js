@@ -113,6 +113,74 @@ router.get("/users", (req, res) => {
   });
 });
 
+// New endpoint to get user team memberships and active projects
+router.get("/user-teams-info", (req, res) => {
+  // First, get all users
+  db.query("SELECT id FROM users", (err, users) => {
+    if (err) return res.status(500).json({ error: err.message });
+    
+    if (users.length === 0) return res.json({});
+    
+    // Process each user to get their team and project info
+    let userTeamInfo = {};
+    let processedUsers = 0;
+    
+    users.forEach(user => {
+      // Find all teams the user is a member of
+      const query = `
+        SELECT t.id, t.team_name, t.team_lead
+        FROM teams t
+        WHERE FIND_IN_SET(?, t.members) > 0 OR t.team_lead = ?
+      `;
+      
+      db.query(query, [user.id, user.id], (err, teams) => {
+        if (!err && teams.length > 0) {
+          // Initialize user entry in result object
+          userTeamInfo[user.id] = [];
+          
+          let processedTeams = 0;
+          
+          // For each team, find active projects
+          teams.forEach(team => {
+            const projectQuery = `
+              SELECT id, task_name, priority
+              FROM projects
+              WHERE team_id = ? AND status = 'active'
+            `;
+            
+            db.query(projectQuery, [team.id], (err, projects) => {
+              if (!err) {
+                userTeamInfo[user.id].push({
+                  team_id: team.id,
+                  team_name: team.team_name,
+                  is_lead: team.team_lead == user.id,
+                  projects: projects || []
+                });
+              }
+              
+              processedTeams++;
+              if (processedTeams === teams.length) {
+                processedUsers++;
+                if (processedUsers === users.length) {
+                  res.json(userTeamInfo);
+                }
+              }
+            });
+          });
+        } else {
+          // User is not a member of any team
+          userTeamInfo[user.id] = [];
+          
+          processedUsers++;
+          if (processedUsers === users.length) {
+            res.json(userTeamInfo);
+          }
+        }
+      });
+    });
+  });
+});
+
 // Team management endpoints
 router.post("/create-team", (req, res) => {
   const { teamName, members, teamLead, createdBy } = req.body;
@@ -155,8 +223,6 @@ router.get("/teams", (req, res) => {
     });
   });
 });
-
-
 
 router.get("/teams/:userId", (req, res) => {
   const userId = req.params.userId;

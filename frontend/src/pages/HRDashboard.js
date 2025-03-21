@@ -72,7 +72,7 @@ const HRDashboard = () => {
   const fetchNotifications = async () => {
     try {
       const headers = { userid: userId };
-      const response = await axios.get("http://localhost:5000/api/notifications", { headers });
+      const response = await axios.get("http://localhost:5000/api/dash/notifications", { headers });
       setNotifications(response.data);
     } catch (error) {
       console.error("Error fetching notifications:", error);
@@ -257,7 +257,7 @@ const HRDashboard = () => {
         setSuccessMessage(`Project deleted successfully!`);
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/projects/${teamId}`, { headers })
+        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`, { headers })
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,
@@ -346,6 +346,7 @@ const HRDashboard = () => {
       return { message: contentString };
     }
   };
+  
 
   // Filter notifications for completion requests
   const completionRequestNotifications = notifications.filter(
@@ -483,12 +484,14 @@ const HRDashboard = () => {
                 )}
               </div>
 
-              <button 
-                className="add-project-btn" 
-                onClick={() => setExpandedIndex(expandedIndex === team.id ? null : team.id)}
-              >
-                + Add New Project
-              </button>
+              {isTeamCreator(team.created_by) && (
+                <button 
+                  className="add-project-btn" 
+                  onClick={() => setExpandedIndex(expandedIndex === team.id ? null : team.id)}
+                >
+                  + Add New Project
+                </button>
+              )}
 
               {expandedIndex === team.id && (
                 <div className="project-popup">
