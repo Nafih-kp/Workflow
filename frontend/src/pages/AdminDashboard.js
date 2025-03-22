@@ -168,7 +168,8 @@ const AdminDashboard = () => {
           endDateTime: response.data.end_datetime.slice(0, 16),
           description: response.data.description,
           formattedDescription: response.data.description,
-          priority: response.data.priority
+          priority: response.data.priority,
+          status: response.data.status
         });
       })
       .catch(error => {
@@ -202,7 +203,8 @@ const AdminDashboard = () => {
       startDateTime: editProject.startDateTime,
       endDateTime: editProject.endDateTime,
       description: editProject.formattedDescription,
-      priority: editProject.priority
+      priority: editProject.priority,
+      projectStatus: editProject.status 
     };
     
     const headers = { 'userid': userId };
@@ -813,6 +815,21 @@ const AdminDashboard = () => {
               onInput={(e) => updateEditDescription(e.currentTarget.innerHTML)}
               dangerouslySetInnerHTML={{ __html: editProject.formattedDescription || '' }}
             />
+          </div>
+
+          {/* Add this new form group for status */}
+          <div className="form-group">
+            <label className="checkbox-container">
+              <input
+                type="checkbox"
+                checked={editProject.status !== "completed"}
+                onChange={(e) => handleEditInput('status', e.target.checked ? 'active' : 'completed')}
+              />
+              Mark as {editProject.status === "completed" ? "Active" : "Completed"}
+            </label>
+            {editProject.status === "completed" && (
+              <span className="status-help-text">Unchecking this will reopen the project</span>
+            )}
           </div>
 
           <div className="action-buttons">

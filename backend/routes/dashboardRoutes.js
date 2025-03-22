@@ -47,7 +47,7 @@ router.post("/projects", (req, res) => {
 // NEW API: Update an existing project
 router.put("/projects/:projectId", (req, res) => {
   const projectId = req.params.projectId;
-  const { task, startDateTime, endDateTime, description, priority } = req.body;
+  const { task, startDateTime, endDateTime, description, priority, projectStatus } = req.body;
   const requestingUserId = req.headers['userid'];
   
   // Validate required fields
@@ -83,13 +83,14 @@ router.put("/projects/:projectId", (req, res) => {
     // If user has permission, update the project
     const updateQuery = `
       UPDATE projects 
-      SET task_name = ?, start_datetime = ?, end_datetime = ?, description = ?, priority = ?
+      SET task_name = ?, start_datetime = ?, end_datetime = ?, description = ?, priority = ?, 
+          status = ?, completed_date = ${projectStatus === 'completed' ? 'NOW()' : 'NULL'}
       WHERE id = ?
     `;
     
     db.query(
       updateQuery,
-      [task, startDateTime, endDateTime, description, priority, projectId],
+      [task, startDateTime, endDateTime, description, priority, projectStatus, projectId],
       (err, updateResult) => {
         if (err) {
           console.error("Database error:", err);

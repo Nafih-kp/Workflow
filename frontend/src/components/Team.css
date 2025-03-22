@@ -345,3 +345,93 @@
     border-top: none;
   }
 }
+/* General Styles */
+.team-container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 50px 20px;
+  text-align: center;
+  background-color: #f9f9f9;
+}
+
+/* Heading Styles */
+.team-heading {
+  font-size: 2.5rem;
+  color: #333;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+/* Team Members Grid */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 30px;
+  justify-content: center;
+  padding-top: 20px;
+}
+
+/* Individual Team Member Card */
+.team-member {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.team-member:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Member Image */
+.team-member img {
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  max-width: 150px;
+  margin-bottom: 15px;
+}
+
+/* Name & Role */
+.team-member h3 {
+  font-size: 1.5rem;
+  color: #222;
+  margin-bottom: 5px;
+}
+
+.team-member p {
+  font-size: 1rem;
+  color: #777;
+  font-weight: 500;
+}
+
+/* Social Icons */
+.team-member .social-icons {
+  margin-top: 15px;
+}
+
+.team-member .social-icons a {
+  display: inline-block;
+  margin: 0 8px;
+  font-size: 1.2rem;
+  color: #555;
+  transition: color 0.3s ease;
+}
+
+.team-member .social-icons a:hover {
+  color: #007bff;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .team-grid {
+      grid-template-columns: 1fr;
+  }
+
+  .team-member {
+      padding: 15px;
+  }
+}

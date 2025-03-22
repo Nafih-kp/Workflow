@@ -676,3 +676,20 @@ textarea {
 .cancel-btn:hover {
   background-color: #666;
 }
+/* Add these to your Dashboard.css file */
+.checkbox-container {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.checkbox-container input {
+  margin-right: 8px;
+}
+
+.status-help-text {
+  display: block;
+  font-size: 0.8rem;
+  color: #666;
+  margin-top: 4px;
+}
