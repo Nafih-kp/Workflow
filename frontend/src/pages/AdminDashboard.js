@@ -16,7 +16,9 @@ const AdminDashboard = () => {
   const [successMessage, setSuccessMessage] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const descRefs = useRef({});
-
+  const [editingProjectId, setEditingProjectId] = useState(null);
+  const [currentEditingTeamId, setCurrentEditingTeamId] = useState(null); // Add this new state variable
+  const [editProject, setEditProject] = useState({});
   // Fetch user role from localStorage
   useEffect(() => {
     const userData = JSON.parse(localStorage.getItem('user'));
@@ -152,6 +154,108 @@ const AdminDashboard = () => {
     }, 0);
   };
 
+  const startEditingProject = (projectId, teamId) => {
+    setExpandedProjectId(null);
+    setEditingProjectId(projectId);
+    setCurrentEditingTeamId(teamId); // Set the current editing team ID
+    
+    axios.get(`http://localhost:5000/api/dash/projects/detail/${projectId}`, { headers: { userid: userId } })
+      .then(response => {
+        setEditProject({
+          teamId: teamId,
+          task: response.data.task_name,
+          startDateTime: response.data.start_datetime.slice(0, 16),
+          endDateTime: response.data.end_datetime.slice(0, 16),
+          description: response.data.description,
+          formattedDescription: response.data.description,
+          priority: response.data.priority
+        });
+      })
+      .catch(error => {
+        console.error("Error fetching project details:", error);
+        setErrors(prev => ({
+          ...prev,
+          api: `Failed to fetch project details: ${error.response ? error.response.data.error : error.message}`
+        }));
+      });
+  };
+
+  const updateProject = () => {
+    if (!editingProjectId) return;
+    
+    const newErrors = {};
+    if (!editProject.task.trim()) newErrors.editTask = 'Task name is required';
+    if (!editProject.startDateTime) newErrors.editStartDateTime = 'Start date is required';
+    if (!editProject.endDateTime) newErrors.editEndDateTime = 'End date is required';
+    if (editProject.startDateTime && editProject.endDateTime && 
+        new Date(editProject.startDateTime) >= new Date(editProject.endDateTime)) {
+      newErrors.editDateRange = 'End date must be after start date';
+    }
+    
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(prev => ({ ...prev, ...newErrors }));
+      return;
+    }
+    
+    const projectData = {
+      task: editProject.task,
+      startDateTime: editProject.startDateTime,
+      endDateTime: editProject.endDateTime,
+      description: editProject.formattedDescription,
+      priority: editProject.priority
+    };
+    
+    const headers = { 'userid': userId };
+    
+    axios.put(`http://localhost:5000/api/dash/projects/${editingProjectId}`, projectData, { headers })
+      .then(response => {
+        console.log("Project updated successfully:", response.data);
+        setSuccessMessage(`Project "${editProject.task}" updated successfully!`);
+        
+        axios.get(`http://localhost:5000/api/dash/projects/${editProject.teamId}`)
+          .then((projectsResponse) => {
+            setTeamProjects(prev => ({
+              ...prev,
+              [editProject.teamId]: projectsResponse.data
+            }));
+          });
+          
+        setEditingProjectId(null);
+        setCurrentEditingTeamId(null); // Reset the current editing team ID
+        setTimeout(() => setSuccessMessage(null), 3000);
+      })
+      .catch(error => {
+        console.error("Error updating project:", error.response ? error.response.data : error.message);
+        setErrors(prev => ({ 
+          ...prev, 
+          api: `Failed to update project: ${error.response ? error.response.data.error : error.message}`
+        }));
+      });
+  };
+
+  const handleEditInput = (field, value) => {
+    setEditProject(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const updateEditDescription = (content) => {
+    setEditProject(prev => ({
+      ...prev,
+      formattedDescription: content
+    }));
+  };
+
+  const formatEditText = (command) => {
+    const div = descRefs.current.editProject;
+    if (div) {
+      div.focus();
+      document.execCommand(command, false, null);
+      const event = new Event('input', { bubbles: true });
+      div.dispatchEvent(event);
+    }
+  };
   // Form handlers
   const handleTaskInput = (teamId, value) => {
     setProjects(prev => ({
@@ -525,6 +629,16 @@ const AdminDashboard = () => {
                             
                             {/* Only show delete button for team creators */}
                             {isTeamCreator(team.created_by) && (
+                              <>
+                              <button 
+                                className="edit-project-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  startEditingProject(project.id, team.id);
+                                }}
+                              >
+                                Edit Project
+                              </button>
                               <button 
                                 className="delete-project-btn"
                                 onClick={(e) => {
@@ -534,6 +648,7 @@ const AdminDashboard = () => {
                               >
                                 Delete Project
                               </button>
+                              </>
                             )}
                           </div>
                         </div>
@@ -634,6 +749,83 @@ const AdminDashboard = () => {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Edit Project Form - Moved outside the team mapping loop */}
+      {editingProjectId && (
+        <div className="project-popup edit-project-popup">
+          <h3>Edit Project</h3>
+          <div className="form-group">
+            <label>Task Name:</label>
+            <input
+              type="text"
+              value={editProject.task || ''}
+              onChange={(e) => handleEditInput('task', e.target.value)}
+              className={errors.editTask ? 'error' : ''}
+            />
+            {errors.editTask && <span className="error-message">{errors.editTask}</span>}
+          </div>
+
+          <div className="form-group">
+            <label>Priority</label>
+            <select
+              value={editProject.priority || 'medium'}
+              onChange={(e) => handleEditInput('priority', e.target.value)}
+              className="priority-select"
+            >
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Schedule</label>
+            <div className="datetime-picker">
+              <input
+                type="datetime-local"
+                value={editProject.startDateTime || ''}
+                onChange={(e) => handleEditInput('startDateTime', e.target.value)}
+              />
+              <span>to</span>
+              <input
+                type="datetime-local"
+                value={editProject.endDateTime || ''}
+                min={editProject.startDateTime}
+                onChange={(e) => handleEditInput('endDateTime', e.target.value)}
+              />
+            </div>
+            {errors.editDateRange && <span className="error-message">{errors.editDateRange}</span>}
+          </div>
+
+          <div className="form-group">
+            <label>Description</label>
+            <div className="rich-text-toolbar">
+              <button onClick={() => formatEditText('bold')}>B</button>
+              <button onClick={() => formatEditText('italic')}>I</button>
+              <button onClick={() => formatEditText('underline')}>U</button>
+            </div>
+            <div
+              ref={el => (descRefs.current.editProject = el)}
+              className="rich-text-editor"
+              contentEditable
+              onInput={(e) => updateEditDescription(e.currentTarget.innerHTML)}
+              dangerouslySetInnerHTML={{ __html: editProject.formattedDescription || '' }}
+            />
+          </div>
+
+          <div className="action-buttons">
+            <button className="confirm-btn" onClick={updateProject}>
+              Update Project
+            </button>
+            <button className="cancel-btn" onClick={() => {
+              setEditingProjectId(null);
+              setCurrentEditingTeamId(null);
+            }}>
+              Cancel
+            </button>
+          </div>
         </div>
       )}
     </div>

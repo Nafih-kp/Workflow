@@ -44,6 +44,71 @@ router.post("/projects", (req, res) => {
   );
 });
 
+// NEW API: Update an existing project
+router.put("/projects/:projectId", (req, res) => {
+  const projectId = req.params.projectId;
+  const { task, startDateTime, endDateTime, description, priority } = req.body;
+  const requestingUserId = req.headers['userid'];
+  
+  // Validate required fields
+  if (!task || !startDateTime || !endDateTime) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+  
+  // First check if the requesting user has permission to edit the project
+  const checkPermissionQuery = `
+    SELECT p.created_by AS project_creator, t.created_by AS team_creator, t.id AS team_id
+    FROM projects p
+    JOIN teams t ON p.team_id = t.id
+    WHERE p.id = ?
+  `;
+  
+  db.query(checkPermissionQuery, [projectId], (err, result) => {
+    if (err) {
+      console.error("Database error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+    
+    if (result.length === 0) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+    
+    const { project_creator, team_creator, team_id } = result[0];
+    
+    // Allow edit if user is either project creator or team creator
+    if (requestingUserId != project_creator && requestingUserId != team_creator) {
+      return res.status(403).json({ error: "You don't have permission to edit this project" });
+    }
+    
+    // If user has permission, update the project
+    const updateQuery = `
+      UPDATE projects 
+      SET task_name = ?, start_datetime = ?, end_datetime = ?, description = ?, priority = ?
+      WHERE id = ?
+    `;
+    
+    db.query(
+      updateQuery,
+      [task, startDateTime, endDateTime, description, priority, projectId],
+      (err, updateResult) => {
+        if (err) {
+          console.error("Database error:", err);
+          return res.status(500).json({ error: err.message });
+        }
+        
+        if (updateResult.affectedRows === 0) {
+          return res.status(404).json({ error: "Project not found" });
+        }
+        
+        res.json({ 
+          message: "Project updated successfully",
+          projectId: projectId
+        });
+      }
+    );
+  });
+});
+
 // API to mark a project as complete
 router.put("/projects/:projectId/complete", (req, res) => {
   const projectId = req.params.projectId;
@@ -207,6 +272,25 @@ router.get("/projects/:teamId", (req, res) => {
     (err, result) => {
       if (err) return res.status(500).json({ error: err.message });
       res.json(result);
+    }
+  );
+});
+
+// NEW API: Fetch a single project by ID
+router.get("/projects/detail/:projectId", (req, res) => {
+  const projectId = req.params.projectId;
+  
+  db.query(
+    "SELECT * FROM projects WHERE id = ?",
+    [projectId],
+    (err, result) => {
+      if (err) return res.status(500).json({ error: err.message });
+      
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      res.json(result[0]);
     }
   );
 });
