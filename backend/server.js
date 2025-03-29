@@ -10,6 +10,7 @@ const authRoutes = require("./routes/auth");
 const hrRoutes = require("./routes/hrRoutes");
 const analyticsRoutes = require("./routes/AnalyticRoutes");
 const profileRoutes = require("./routes/ProfileRoutes");
+const calenderRoutes = require("./routes/calenderRoutes");
 
 const path = require('path');
 const app = express();
@@ -192,8 +193,9 @@ app.use("/api/dash", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/hr", hrRoutes);
-app.use('/api/analytics', analyticsRoutes);
+app.use("/api/analytics", analyticsRoutes);
 app.use('/api/Profile', profileRoutes);
+app.use('/api/cal', calenderRoutes);
 
 // Add route to check access code (checks both admin and hr tables)
 app.get("/api/check-access-code/:code", (req, res) => {

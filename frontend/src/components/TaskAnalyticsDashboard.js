@@ -27,6 +27,8 @@ const TaskAnalyticsDashboard = () => {
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [teamAnalytics, setTeamAnalytics] = useState(null);
   const [timelinePeriod, setTimelinePeriod] = useState('month');
+  const [userPerformance, setUserPerformance] = useState([]);
+  const [viewMode, setViewMode] = useState('dashboard');
 
   // Get user ID from auth context or localStorage
   const storedUser = JSON.parse(localStorage.getItem("user")) || {};
@@ -75,7 +77,6 @@ const TaskAnalyticsDashboard = () => {
       } catch (error) {
         console.error('Error fetching team analytics:', error);
         setError(error.response?.data?.error || 'Failed to load team analytics');
-        // Don't reset the team analytics on error
       }
     };
 
@@ -100,6 +101,89 @@ const TaskAnalyticsDashboard = () => {
     fetchTimelineData();
   }, [timelinePeriod, userId]);
 
+  // Fetch user performance data
+  useEffect(() => {
+    const fetchUserPerformance = async () => {
+      if (!userId || viewMode !== 'user-performance') return;
+      
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await api.get('/api/analytics/user-performance');
+        setUserPerformance(response.data);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching user performance:', error);
+        setError(error.response?.data?.error || 'Failed to load user performance data');
+        setLoading(false);
+      }
+    };
+
+    fetchUserPerformance();
+  }, [userId, viewMode]);
+
+  // Fetch team statistics
+  const fetchTeamStats = async () => {
+    if (!userId || viewMode !== 'teams') return;
+    
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await api.get('/api/analytics/by-team');
+      setAnalytics(prev => ({ ...prev, teamStats: response.data }));
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching team stats:', error);
+      setError(error.response?.data?.error || 'Failed to load team statistics');
+      setLoading(false);
+    }
+  };
+
+  // Fetch priority statistics
+  const fetchPriorityStats = async () => {
+    if (!userId || viewMode !== 'by-priority') return;
+    
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await api.get('/api/analytics/by-priority');
+      setAnalytics(prev => ({ ...prev, priorityStats: response.data }));
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching priority stats:', error);
+      setError(error.response?.data?.error || 'Failed to load priority statistics');
+      setLoading(false);
+    }
+  };
+
+  // Fetch duration statistics
+  const fetchDurationStats = async () => {
+    if (!userId || viewMode !== 'by-duration') return;
+    
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await api.get('/api/analytics/by-duration');
+      setAnalytics(prev => ({ ...prev, durationStats: response.data }));
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching duration stats:', error);
+      setError(error.response?.data?.error || 'Failed to load duration statistics');
+      setLoading(false);
+    }
+  };
+
+  // Handle view mode change
+  useEffect(() => {
+    if (viewMode === 'teams') {
+      fetchTeamStats();
+    } else if (viewMode === 'by-priority') {
+      fetchPriorityStats();
+    } else if (viewMode === 'by-duration') {
+      fetchDurationStats();
+    }
+  }, [viewMode, userId]);
+
   if (loading) {
     return <div className="loading">Loading analytics data...</div>;
   }
@@ -114,170 +198,467 @@ const TaskAnalyticsDashboard = () => {
   const hasTimelineData = Array.isArray(analytics.timeline) && analytics.timeline.length > 0;
   const hasPriorityData = Array.isArray(analytics.priorityStats) && analytics.priorityStats.length > 0;
   const hasDurationData = Array.isArray(analytics.durationStats) && analytics.durationStats.length > 0;
+  const hasUserPerformanceData = Array.isArray(userPerformance) && userPerformance.length > 0;
 
   return (
     <div className="analytics-dashboard">
       <h1>Project Analytics Dashboard</h1>
       
-      {/* Overall Statistics */}
-      {hasOverallData && (
-        <div className="stat-cards">
-          <div className="stat-card">
-            <h3>Total Projects</h3>
-            <p className="stat-value">{analytics.overallStats.total_projects || 0}</p>
+      {/* View Mode Selector */}
+      <div className="view-selector">
+        <button 
+          className={viewMode === 'dashboard' ? 'active' : ''} 
+          onClick={() => setViewMode('dashboard')}
+        >
+          Dashboard
+        </button>
+        <button 
+          className={viewMode === 'teams' ? 'active' : ''} 
+          onClick={() => setViewMode('teams')}
+        >
+          Team Stats
+        </button>
+        <button 
+          className={viewMode === 'user-performance' ? 'active' : ''} 
+          onClick={() => setViewMode('user-performance')}
+        >
+          User Performance
+        </button>
+        <button 
+          className={viewMode === 'by-priority' ? 'active' : ''} 
+          onClick={() => setViewMode('by-priority')}
+        >
+          By Priority
+        </button>
+        <button 
+          className={viewMode === 'by-duration' ? 'active' : ''} 
+          onClick={() => setViewMode('by-duration')}
+        >
+          By Duration
+        </button>
+      </div>
+      
+      {/* Dashboard View */}
+      {viewMode === 'dashboard' && (
+        <>
+          {/* Overall Statistics */}
+          {hasOverallData && (
+            <div className="stat-cards">
+              <div className="stat-card">
+                <h3>Total Projects</h3>
+                <p className="stat-value">{analytics.overallStats.total_projects || 0}</p>
+              </div>
+              <div className="stat-card">
+                <h3>Completed Projects</h3>
+                <p className="stat-value">{analytics.overallStats.completed_projects || 0}</p>
+              </div>
+              <div className="stat-card">
+                <h3>Active Projects</h3>
+                <p className="stat-value">{analytics.overallStats.active_projects || 0}</p>
+              </div>
+              <div className="stat-card">
+                <h3>Completion Rate</h3>
+                <p className="stat-value">{analytics.overallStats.completion_rate || 0}%</p>
+              </div>
+            </div>
+          )}
+
+          {/* Team Selector */}
+          {hasTeamData && (
+            <div className="team-selector">
+              <h2>Team Performance</h2>
+              <select 
+                onChange={(e) => setSelectedTeam(e.target.value)}
+                value={selectedTeam || ''}
+              >
+                <option value="">All Teams</option>
+                {analytics.teamStats.map(team => (
+                  <option key={team.team_id} value={team.team_id}>
+                    {team.team_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Team Stats Chart */}
+          {hasTeamData && (
+            <div className="chart-container">
+              <h3>Team Completion Stats</h3>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={analytics.teamStats}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="team_name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="completed_projects" name="Completed" fill="#0088FE" />
+                  <Bar dataKey="total_projects" name="Total" fill="#FFBB28" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {/* Completion Timeline */}
+          {hasTimelineData && (
+            <div className="chart-container">
+              <div className="chart-header">
+                <h3>Completion Timeline</h3>
+                <div className="period-selector">
+                  <button 
+                    className={timelinePeriod === 'month' ? 'active' : ''} 
+                    onClick={() => setTimelinePeriod('month')}
+                  >
+                    Monthly
+                  </button>
+                  <button 
+                    className={timelinePeriod === 'week' ? 'active' : ''} 
+                    onClick={() => setTimelinePeriod('week')}
+                  >
+                    Weekly
+                  </button>
+                  <button 
+                    className={timelinePeriod === 'day' ? 'active' : ''} 
+                    onClick={() => setTimelinePeriod('day')}
+                  >
+                    Daily
+                  </button>
+                </div>
+              </div>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={analytics.timeline}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="time_period" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Line 
+                    type="monotone" 
+                    dataKey="completed_count" 
+                    name="Completed Projects" 
+                    stroke="#0088FE" 
+                    activeDot={{ r: 8 }} 
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {/* Priority & Duration Distribution */}
+          {hasPriorityData && hasDurationData && (
+            <div className="charts-row">
+              <div className="chart-container half-width">
+                <h3>Projects by Priority</h3>
+                <ResponsiveContainer width="100%" height={250}>
+                  <PieChart>
+                    <Pie
+                      data={analytics.priorityStats}
+                      dataKey="total_projects"
+                      nameKey="priority"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={80}
+                      label
+                    >
+                      {analytics.priorityStats.map((entry, index) => (
+                        <Cell 
+                          key={`cell-${index}`} 
+                          fill={PRIORITY_COLORS[entry.priority] || COLORS[index % COLORS.length]} 
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              
+              <div className="chart-container half-width">
+                <h3>Projects by Duration</h3>
+                <ResponsiveContainer width="100%" height={250}>
+                  <PieChart>
+                    <Pie
+                      data={analytics.durationStats}
+                      dataKey="total_projects"
+                      nameKey="duration_bucket"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={80}
+                      label
+                    >
+                      {analytics.durationStats.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Team Stats View */}
+      {viewMode === 'teams' && hasTeamData && (
+        <div className="detailed-team-view">
+          <h2>Detailed Team Statistics</h2>
+          <div className="chart-container">
+            <ResponsiveContainer width="100%" height={400}>
+              <BarChart data={analytics.teamStats}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="team_name" />
+                <YAxis />
+                <Tooltip
+                  formatter={(value, name) => {
+                    if (name === 'completion_rate') return `${value}%`;
+                    if (name === 'avg_duration_days') return `${Math.round(value)} days`;
+                    return value;
+                  }}
+                />
+                <Legend />
+                <Bar dataKey="total_projects" name="Total Projects" fill="#FFBB28" />
+                <Bar dataKey="completed_projects" name="Completed Projects" fill="#0088FE" />
+                <Bar dataKey="completion_rate" name="Completion Rate %" fill="#00C49F" />
+                <Bar dataKey="avg_duration_days" name="Avg Duration (days)" fill="#FF8042" />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-          <div className="stat-card">
-            <h3>Completed Projects</h3>
-            <p className="stat-value">{analytics.overallStats.completed_projects || 0}</p>
-          </div>
-          <div className="stat-card">
-            <h3>Active Projects</h3>
-            <p className="stat-value">{analytics.overallStats.active_projects || 0}</p>
-          </div>
-          <div className="stat-card">
-            <h3>Completion Rate</h3>
-            <p className="stat-value">{analytics.overallStats.completion_rate || 0}%</p>
+          <div className="team-stats-table">
+            <h3>Team Statistics Table</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Team</th>
+                  <th>Total Projects</th>
+                  <th>Completed</th>
+                  <th>Completion Rate</th>
+                  <th>Avg Duration</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analytics.teamStats.map(team => (
+                  <tr key={team.team_id}>
+                    <td>{team.team_name}</td>
+                    <td>{team.total_projects}</td>
+                    <td>{team.completed_projects}</td>
+                    <td>{team.completion_rate}%</td>
+                    <td>{Math.round(team.avg_duration_days)} days</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {/* Team Selector */}
-      {hasTeamData && (
-        <div className="team-selector">
-          <h2>Team Performance</h2>
-          <select 
-            onChange={(e) => setSelectedTeam(e.target.value)}
-            value={selectedTeam || ''}
-          >
-            <option value="">All Teams</option>
-            {analytics.teamStats.map(team => (
-              <option key={team.team_id} value={team.team_id}>
-                {team.team_name}
-              </option>
-            ))}
-          </select>
+      {/* User Performance View */}
+      {viewMode === 'user-performance' && hasUserPerformanceData && (
+        <div className="user-performance-view">
+          <h2>User Performance Analytics</h2>
+          <div className="chart-container">
+            <ResponsiveContainer width="100%" height={400}>
+              <BarChart data={userPerformance}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="user_name" />
+                <YAxis />
+                <Tooltip
+                  formatter={(value, name) => {
+                    if (name === 'completion_rate') return `${value}%`;
+                    if (name === 'avg_duration_days') return `${Math.round(value)} days`;
+                    return value;
+                  }}
+                />
+                <Legend />
+                <Bar dataKey="assigned_projects" name="Assigned Projects" fill="#FFBB28" />
+                <Bar dataKey="completed_projects" name="Completed Projects" fill="#0088FE" />
+                <Bar dataKey="completion_rate" name="Completion Rate %" fill="#00C49F" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="user-performance-table">
+            <h3>User Performance Details</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Assigned Projects</th>
+                  <th>Completed</th>
+                  <th>Completion Rate</th>
+                  <th>Avg Duration</th>
+                </tr>
+              </thead>
+              <tbody>
+                {userPerformance.map(user => (
+                  <tr key={user.user_id}>
+                    <td>{user.user_name}</td>
+                    <td>{user.assigned_projects}</td>
+                    <td>{user.completed_projects}</td>
+                    <td>{user.completion_rate}%</td>
+                    <td>{Math.round(user.avg_duration_days)} days</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Team Stats Chart */}
-      {hasTeamData && (
-        <div className="chart-container">
-          <h3>Team Completion Stats</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={analytics.teamStats}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="team_name" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="completed_projects" name="Completed" fill="#0088FE" />
-              <Bar dataKey="total_projects" name="Total" fill="#FFBB28" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      {/* Completion Timeline */}
-      {hasTimelineData && (
-        <div className="chart-container">
-          <div className="chart-header">
-            <h3>Completion Timeline</h3>
-            <div className="period-selector">
-              <button 
-                className={timelinePeriod === 'month' ? 'active' : ''} 
-                onClick={() => setTimelinePeriod('month')}
-              >
-                Monthly
-              </button>
-              <button 
-                className={timelinePeriod === 'week' ? 'active' : ''} 
-                onClick={() => setTimelinePeriod('week')}
-              >
-                Weekly
-              </button>
-              <button 
-                className={timelinePeriod === 'day' ? 'active' : ''} 
-                onClick={() => setTimelinePeriod('day')}
-              >
-                Daily
-              </button>
+      {/* Priority Stats View */}
+      {viewMode === 'by-priority' && hasPriorityData && (
+        <div className="priority-stats-view">
+          <h2>Project Statistics by Priority</h2>
+          <div className="chart-container">
+            <div className="charts-row">
+              <div className="chart-container half-width">
+                <h3>Projects Distribution by Priority</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={analytics.priorityStats}
+                      dataKey="total_projects"
+                      nameKey="priority"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={100}
+                      label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    >
+                      {analytics.priorityStats.map((entry, index) => (
+                        <Cell 
+                          key={`cell-${index}`} 
+                          fill={PRIORITY_COLORS[entry.priority] || COLORS[index % COLORS.length]} 
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => [value, 'Projects']} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="chart-container half-width">
+                <h3>Completion Rate by Priority</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={analytics.priorityStats}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="priority" />
+                    <YAxis label={{ value: 'Percentage %', angle: -90, position: 'insideLeft' }} />
+                    <Tooltip formatter={(value) => [`${value}%`, 'Completion Rate']} />
+                    <Bar dataKey="completion_rate" name="Completion Rate" fill="#0088FE">
+                      {analytics.priorityStats.map((entry, index) => (
+                        <Cell 
+                          key={`cell-${index}`} 
+                          fill={PRIORITY_COLORS[entry.priority] || COLORS[index % COLORS.length]} 
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={analytics.timeline}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="time_period" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Line 
-                type="monotone" 
-                dataKey="completed_count" 
-                name="Completed Projects" 
-                stroke="#0088FE" 
-                activeDot={{ r: 8 }} 
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <div className="priority-stats-table">
+            <h3>Priority Statistics Details</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Priority</th>
+                  <th>Total Projects</th>
+                  <th>Completed</th>
+                  <th>Completion Rate</th>
+                  <th>Avg Duration</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analytics.priorityStats.map((priorityStat, index) => (
+                  <tr key={index}>
+                    <td>{priorityStat.priority}</td>
+                    <td>{priorityStat.total_projects}</td>
+                    <td>{priorityStat.completed_projects}</td>
+                    <td>{priorityStat.completion_rate}%</td>
+                    <td>{Math.round(priorityStat.avg_duration_days)} days</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Priority & Duration Distribution */}
-      {hasPriorityData && hasDurationData && (
-        <div className="charts-row">
-          <div className="chart-container half-width">
-            <h3>Projects by Priority</h3>
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie
-                  data={analytics.priorityStats}
-                  dataKey="total_projects"
-                  nameKey="priority"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  label
-                >
-                  {analytics.priorityStats.map((entry, index) => (
-                    <Cell 
-                      key={`cell-${index}`} 
-                      fill={PRIORITY_COLORS[entry.priority] || COLORS[index % COLORS.length]} 
-                    />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+      {/* Duration Stats View */}
+      {viewMode === 'by-duration' && hasDurationData && (
+        <div className="duration-stats-view">
+          <h2>Project Statistics by Duration</h2>
+          <div className="chart-container">
+            <div className="charts-row">
+              <div className="chart-container half-width">
+                <h3>Projects by Duration</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={analytics.durationStats}
+                      dataKey="total_projects"
+                      nameKey="duration_bucket"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={100}
+                      label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    >
+                      {analytics.durationStats.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => [value, 'Projects']} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="chart-container half-width">
+                <h3>Completion Rate by Duration</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={analytics.durationStats}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="duration_bucket" />
+                    <YAxis label={{ value: 'Percentage %', angle: -90, position: 'insideLeft' }} />
+                    <Tooltip formatter={(value) => [`${value}%`, 'Completion Rate']} />
+                    <Bar dataKey="completion_rate" name="Completion Rate" fill="#0088FE">
+                      {analytics.durationStats.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
-          
-          <div className="chart-container half-width">
-            <h3>Projects by Duration</h3>
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie
-                  data={analytics.durationStats}
-                  dataKey="total_projects"
-                  nameKey="duration_bucket"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  label
-                >
-                  {analytics.durationStats.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="duration-stats-table">
+            <h3>Duration Statistics Details</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Duration</th>
+                  <th>Total Projects</th>
+                  <th>Completed</th>
+                  <th>Completion Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analytics.durationStats.map((durationStat, index) => (
+                  <tr key={index}>
+                    <td>{durationStat.duration_bucket}</td>
+                    <td>{durationStat.total_projects}</td>
+                    <td>{durationStat.completed_projects}</td>
+                    <td>{durationStat.completion_rate}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
       {/* Team-specific analytics if a team is selected */}
-      {teamAnalytics && (
+      {selectedTeam && teamAnalytics && viewMode === 'dashboard' && (
         <div className="team-specific-analytics">
           <h2>Team Analytics Details</h2>
           
@@ -289,6 +670,14 @@ const TaskAnalyticsDashboard = () => {
             <div className="stat-card">
               <h3>Avg Duration</h3>
               <p className="stat-value">{Math.round(teamAnalytics.teamStats.avg_duration_days || 0)} days</p>
+            </div>
+            <div className="stat-card">
+              <h3>Active Projects</h3>
+              <p className="stat-value">{teamAnalytics.teamStats.active_projects || 0}</p>
+            </div>
+            <div className="stat-card">
+              <h3>Completed Projects</h3>
+              <p className="stat-value">{teamAnalytics.teamStats.completed_projects || 0}</p>
             </div>
           </div>
           
