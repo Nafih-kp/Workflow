@@ -52,9 +52,9 @@ const TaskList = ({ projectId }) => {
             <div className="progress-bar">
                 <div 
                     className="progress-fill"
-                    style={{ width: `${(tasks.filter(t => t.status === 'completed').length / tasks.length * 100}%` }}
+                    style={{ width: `${(tasks.filter(t => t.status === 'completed').length / tasks.length * 100)}%` }}
                 >
-                    {Math.round((tasks.filter(t => t.status === 'completed').length / tasks.length * 100)}%
+                    {Math.round((tasks.filter(t => t.status === 'completed').length / tasks.length * 100))}%
                 </div>
             </div>
 
