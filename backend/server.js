@@ -8,9 +8,9 @@ const dashboardRoutes = require("./routes/dashboardRoutes");
 const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
 const hrRoutes = require("./routes/hrRoutes");
-const analyticsRoutes = require("./routes/AnalyticRoutes");
+const AnalyticRoutes = require("./routes/AnalyticRoutes");
 const profileRoutes = require("./routes/ProfileRoutes");
-const calenderRoutes = require("./routes/calenderRoutes");
+const calendarRoutes = require("./routes/calenderRoutes");
 
 const path = require('path');
 const app = express();
@@ -18,19 +18,20 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
 // Connect to MySQL
-const db = mysql.createConnection({
+const db = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME
 });
 
-db.connect(err => {
+db.getConnection((err, connection) => {
   if (err) {
     console.error("Database connection failed:", err);
     return;
   }
   console.log("Connected to MySQL database!");
+  connection.release(); // Release the connection back to the pool
 });
 
 // Signup API with access code validation
@@ -193,9 +194,9 @@ app.use("/api/dash", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/hr", hrRoutes);
-app.use("/api/analytics", analyticsRoutes);
+app.use('/api/analytics', AnalyticRoutes);
 app.use('/api/Profile', profileRoutes);
-app.use('/api/cal', calenderRoutes);
+app.use("/api/cal", calendarRoutes);
 
 // Add route to check access code (checks both admin and hr tables)
 app.get("/api/check-access-code/:code", (req, res) => {
