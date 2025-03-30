@@ -49,15 +49,25 @@ const Calendar = () => {
 
   // Helper function to set the proper headers based on userRole
   const getHeaders = () => {
-    const headers = {};
-    if (!userId) return headers;
-  
-    if (userRole === 'admin') {
-      headers.adminid = userId;
-    } else if (userRole === 'hr') {
-      headers.hrid = userId;
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+    
+    const storedUser = JSON.parse(localStorage.getItem("user"));
+    if (!storedUser) {
+      console.error('No user found in localStorage');
+      return headers;
+    }
+    
+    // Debug log
+    console.log('Current user role:', storedUser.role, 'ID:', storedUser.id);
+    
+    if (storedUser.role === 'admin') {
+      headers.adminid = storedUser.id;
+    } else if (storedUser.role === 'hr') {
+      headers.hrid = storedUser.id;
     } else {
-      headers.userid = userId;
+      headers.userid = storedUser.id;
     }
     
     return headers;
@@ -130,23 +140,35 @@ const Calendar = () => {
   };
 
   const fetchCalendarStats = async () => {
-    // Don't attempt to fetch if userId is not available
-    if (!userId) {
-      return;
-    }
+    if (!userId) return;
     
     try {
-      // Get the appropriate headers
       const headers = getHeaders();
-
-      const response = await axios.get(`${API_BASE_URL}/stats`, { headers });
+      console.log('Request headers for stats:', headers); // Debug log
+      
+      const response = await axios.get(`${API_BASE_URL}/stats`, { 
+        headers,
+        timeout: 5000 // Add timeout
+      });
+      
       setStats(response.data);
     } catch (err) {
-      console.error('Error fetching calendar stats:', err);
-      // We don't set the error state here to avoid disrupting the UI if only stats fail to load
+      console.error('Error fetching calendar stats:', {
+        message: err.message,
+        response: err.response?.data,
+        config: err.config
+      });
+      
+      // Set some default stats to prevent UI breakage
+      setStats({
+        total: 0,
+        active: 0,
+        completed: 0,
+        upcomingDeadlines: 0,
+        byPriority: { high: 0, medium: 0, low: 0 }
+      });
     }
   };
-
   // Rest of the component remains the same
   
   const formatDate = (date) => {

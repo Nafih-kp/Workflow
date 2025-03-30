@@ -155,3 +155,76 @@
       align-items: flex-start;
     }
   }
+  /* HR Projects View Styles */
+.hr-projects-view {
+  margin-top: 20px;
+}
+
+.projects-table-container {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+.projects-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+
+.projects-table th, 
+.projects-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.projects-table th {
+  background-color: #f5f5f5;
+  font-weight: 600;
+}
+
+.projects-table tr:hover {
+  background-color: #f9f9f9;
+}
+
+.priority-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: white;
+}
+
+.priority-badge.high {
+  background-color: #ff5252;
+}
+
+.priority-badge.medium {
+  background-color: #ffa000;
+}
+
+.priority-badge.low {
+  background-color: #4caf50;
+}
+
+.generate-report-btn {
+  background-color: #2196f3;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.generate-report-btn:hover {
+  background-color: #0d8bf2;
+}
+
+.no-data {
+  text-align: center;
+  padding: 20px;
+  color: #757575;
+  font-style: italic;
+}

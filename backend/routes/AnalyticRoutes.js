@@ -4,7 +4,7 @@ const router = express.Router();
 const mysql = require("mysql2/promise");
 
 // Database connection pool
-const db = mysql.createConnection({
+const db = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
@@ -80,6 +80,10 @@ router.get("/by-team", async (req, res) => {
 // Get completion timeline data (only for teams created by the user)
 router.get("/timeline", async (req, res) => {
   const { period = 'month', count = 6 } = req.query;
+  const parsedCount = parseInt(count, 10);
+  if (isNaN(parsedCount)) {
+    return res.status(400).json({ error: "Invalid count value" });
+  }
   
   let timeFormat, groupBy;
   if (period === 'day') {
@@ -108,7 +112,7 @@ router.get("/timeline", async (req, res) => {
       AND t.created_by = ?
       GROUP BY time_period
       ORDER BY MIN(p.completed_date)
-    `, [timeFormat, count, req.userId]);
+    `, [timeFormat,parsedCount, req.userId]);
     
     res.json(results);
   } catch (err) {
@@ -338,6 +342,116 @@ router.get("/dashboard", async (req, res) => {
       timeline: timeline[0],
       priorityStats: priorityStats[0],
       durationStats: durationStats[0]
+    });
+  } catch (err) {
+    console.error("Database error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+// Add these new routes to your existing AnalyticRoutes.js
+
+// Get all ongoing projects for HR view
+router.get("/hr/ongoing-projects", async (req, res) => {
+  try {
+    const [results] = await db.query(`
+      SELECT 
+        p.id AS project_id,
+        p.task_name AS project_name,
+        p.description,
+        p.start_datetime,
+        p.end_datetime,
+        p.priority,
+        p.status,
+        t.id AS team_id,
+        t.team_name,
+        (SELECT name FROM users WHERE id = t.team_lead) AS team_lead_name,
+        GROUP_CONCAT(DISTINCT u.name SEPARATOR ', ') AS team_members
+      FROM projects p
+      JOIN teams t ON p.team_id = t.id
+      JOIN users u ON FIND_IN_SET(u.id, t.members) > 0
+      WHERE p.status = 'active'
+      AND (t.created_by = ? OR FIND_IN_SET(?, t.members) > 0 OR t.team_lead = ?)
+      GROUP BY p.id
+      ORDER BY p.end_datetime ASC
+    `, [req.userId, req.userId, req.userId]);
+    
+    res.json(results);
+  } catch (err) {
+    console.error("Database error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get detailed project report for PDF generation
+router.get("/hr/project-report/:projectId", async (req, res) => {
+  const projectId = req.params.projectId;
+  
+  try {
+    // Verify HR has access to this project
+    const [accessCheck] = await db.query(`
+      SELECT 1 FROM projects p
+      JOIN teams t ON p.team_id = t.id
+      WHERE p.id = ?
+      AND (t.created_by = ? OR FIND_IN_SET(?, t.members) > 0 OR t.team_lead = ?)
+    `, [projectId, req.userId, req.userId, req.userId]);
+    
+    if (accessCheck.length === 0) {
+      return res.status(403).json({ error: "Access denied to this project" });
+    }
+
+    // Get project details
+    const [projectDetails] = await db.query(`
+      SELECT 
+        p.id AS project_id,
+        p.task_name AS project_name,
+        p.description,
+        p.start_datetime,
+        p.end_datetime,
+        p.priority,
+        p.status,
+        t.id AS team_id,
+        t.team_name,
+        (SELECT name FROM users WHERE id = t.team_lead) AS team_lead_name
+      FROM projects p
+      JOIN teams t ON p.team_id = t.id
+      WHERE p.id = ?
+    `, [projectId]);
+
+    // Get team members
+    const [teamMembers] = await db.query(`
+      SELECT 
+        u.id,
+        u.name,
+        u.email,
+        u.role,
+        (SELECT COUNT(*) FROM tasks WHERE assigned_to = u.id AND project_id = ? AND status = 'completed') AS completed_tasks,
+        (SELECT COUNT(*) FROM tasks WHERE assigned_to = u.id AND project_id = ?) AS total_tasks
+      FROM teams t
+      JOIN users u ON FIND_IN_SET(u.id, t.members) > 0 OR t.team_lead = u.id
+      WHERE t.id = ?
+    `, [projectId, projectId, projectDetails[0].team_id]);
+
+    // Get tasks with completion status
+    const [tasks] = await db.query(`
+      SELECT 
+        t.id,
+        t.task_name,
+        t.description,
+        t.priority,
+        t.status,
+        t.due_date,
+        u.name AS assigned_to_name,
+        u.id AS assigned_to_id
+      FROM tasks t
+      LEFT JOIN users u ON t.assigned_to = u.id
+      WHERE t.project_id = ?
+      ORDER BY t.priority DESC, t.due_date ASC
+    `, [projectId]);
+
+    res.json({
+      project: projectDetails[0],
+      teamMembers,
+      tasks
     });
   } catch (err) {
     console.error("Database error:", err);

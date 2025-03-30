@@ -1,3 +1,6 @@
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import { saveAs } from 'file-saver';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { 
@@ -24,6 +27,9 @@ const TaskAnalyticsDashboard = () => {
     priorityStats: [],
     durationStats: []
   });
+  const [ongoingProjects, setOngoingProjects] = useState([]);
+  const [selectedProjectForReport, setSelectedProjectForReport] = useState(null);
+  const [projectReportData, setProjectReportData] = useState(null);
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [teamAnalytics, setTeamAnalytics] = useState(null);
   const [timelinePeriod, setTimelinePeriod] = useState('month');
@@ -35,12 +41,31 @@ const TaskAnalyticsDashboard = () => {
   const userId = storedUser.id || '';
 
   // Create axios instance with default headers
-  const api = axios.create({
+  const  api = axios.create({
+    baseURL: 'http://localhost:5000',
     headers: {
       'userid': userId
     }
   });
-
+  useEffect(() => {
+    const fetchOngoingProjects = async () => {
+      if (viewMode !== 'hr-projects' || !userId) return;
+      
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await api.get('/api/analytics/hr/ongoing-projects');
+        setOngoingProjects(response.data);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching ongoing projects:', error);
+        setError(error.response?.data?.error || 'Failed to load ongoing projects');
+        setLoading(false);
+      }
+    };
+  
+    fetchOngoingProjects();
+  }, [userId, viewMode]);
   // Fetch dashboard analytics
   useEffect(() => {
     const fetchAnalytics = async () => {
@@ -121,6 +146,88 @@ const TaskAnalyticsDashboard = () => {
 
     fetchUserPerformance();
   }, [userId, viewMode]);
+  const fetchProjectReport = async (projectId) => {
+    try {
+      setLoading(true);
+      const response = await api.get(`/api/analytics/hr/project-report/${projectId}`);
+      setProjectReportData(response.data);
+      setLoading(false);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching project report:', error);
+      setError(error.response?.data?.error || 'Failed to load project report');
+      setLoading(false);
+      return null;
+    }
+  };
+
+  // Add this function to generate PDF report
+const generatePDFReport = async (projectId) => {
+  const reportData = await fetchProjectReport(projectId);
+  if (!reportData) return;
+
+  const doc = new jsPDF();
+  
+  // Add project header
+  doc.setFontSize(18);
+  doc.text(`Project Report: ${reportData.project.project_name}`, 14, 20);
+  
+  doc.setFontSize(12);
+  doc.text(`Team: ${reportData.project.team_name}`, 14, 30);
+  doc.text(`Team Lead: ${reportData.project.team_lead_name}`, 14, 38);
+  doc.text(`Status: ${reportData.project.status}`, 14, 46);
+  doc.text(`Priority: ${reportData.project.priority}`, 14, 54);
+  doc.text(`Start Date: ${new Date(reportData.project.start_datetime).toLocaleDateString()}`, 14, 62);
+  doc.text(`End Date: ${new Date(reportData.project.end_datetime).toLocaleDateString()}`, 14, 70);
+  
+  // Add team members table
+  doc.text('Team Members:', 14, 85);
+  
+  const memberData = reportData.teamMembers.map(member => [
+    member.name,
+    member.role,
+    `${member.completed_tasks}/${member.total_tasks}`,
+    `${Math.round((member.completed_tasks / member.total_tasks) * 100 || 0)}%`
+  ]);
+  
+  doc.autoTable({
+    startY: 90,
+    head: [['Name', 'Role', 'Tasks Completed', 'Completion Rate']],
+    body: memberData,
+    theme: 'grid',
+    headStyles: { fillColor: [41, 128, 185] }
+  });
+  
+  // Add tasks table
+  doc.text('Project Tasks:', 14, doc.lastAutoTable.finalY + 15);
+  
+  const taskData = reportData.tasks.map(task => [
+    task.task_name,
+    task.priority,
+    task.assigned_to_name || 'Unassigned',
+    task.status,
+    task.due_date ? new Date(task.due_date).toLocaleDateString() : '-'
+  ]);
+  
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 20,
+    head: [['Task', 'Priority', 'Assigned To', 'Status', 'Due Date']],
+    body: taskData,
+    theme: 'grid',
+    headStyles: { fillColor: [41, 128, 185] }
+  });
+  
+  // Add summary
+  const completedTasks = reportData.tasks.filter(t => t.status === 'completed').length;
+  const totalTasks = reportData.tasks.length;
+  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  
+  doc.text(`Project Completion: ${completionRate}% (${completedTasks}/${totalTasks} tasks)`, 
+    14, doc.lastAutoTable.finalY + 15);
+  
+  // Save the PDF
+  doc.save(`Project_Report_${reportData.project.project_name}.pdf`);
+};
 
   // Fetch team statistics
   const fetchTeamStats = async () => {
@@ -235,6 +342,12 @@ const TaskAnalyticsDashboard = () => {
           onClick={() => setViewMode('by-duration')}
         >
           By Duration
+        </button>
+        <button 
+          className={viewMode === 'hr-projects' ? 'active' : ''} 
+          onClick={() => setViewMode('hr-projects')}
+        >
+          HR Projects View
         </button>
       </div>
       
@@ -399,6 +512,56 @@ const TaskAnalyticsDashboard = () => {
           )}
         </>
       )}
+
+{viewMode === 'hr-projects' && (
+  <div className="hr-projects-view">
+    <h2>Ongoing Projects - HR View</h2>
+    
+    <div className="projects-table-container">
+      <table className="projects-table">
+        <thead>
+          <tr>
+            <th>Project Name</th>
+            <th>Team</th>
+            <th>Team Lead</th>
+            <th>Members</th>
+            <th>Priority</th>
+            <th>End Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ongoingProjects.map(project => (
+            <tr key={project.project_id}>
+              <td>{project.project_name}</td>
+              <td>{project.team_name}</td>
+              <td>{project.team_lead_name}</td>
+              <td>{project.team_members}</td>
+              <td>
+                <span className={`priority-badge ${project.priority.toLowerCase()}`}>
+                  {project.priority}
+                </span>
+              </td>
+              <td>{new Date(project.end_datetime).toLocaleDateString()}</td>
+              <td>
+                <button 
+                  className="generate-report-btn"
+                  onClick={() => generatePDFReport(project.project_id)}
+                >
+                  Generate Report
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    
+    {ongoingProjects.length === 0 && !loading && (
+      <div className="no-data">No ongoing projects found</div>
+    )}
+  </div>
+)}
 
       {/* Team Stats View */}
       {viewMode === 'teams' && hasTeamData && (
