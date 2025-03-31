@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import { saveAs } from 'file-saver';
 import './TaskAnalyticsStyles.css';
 import React, { useState, useEffect } from 'react';
@@ -151,7 +151,7 @@ const TaskAnalyticsDashboard = () => {
     try {
       setLoading(true);
       const response = await api.get(`/api/analytics/hr/project-report/${projectId}`);
-      setProjectReportData(response.data);
+      setProjectReportData(response.data)
       setLoading(false);
       return response.data;
     } catch (error) {
@@ -162,74 +162,73 @@ const TaskAnalyticsDashboard = () => {
     }
   };
 
-  // Add this function to generate PDF report
-const generatePDFReport = async (projectId) => {
-  const reportData = await fetchProjectReport(projectId);
-  if (!reportData) return;
-
-  const doc = new jsPDF();
+  const generatePDFReport = async (projectId) => {
+    const reportData = await fetchProjectReport(projectId);
+    if (!reportData) return;
   
-  // Add project header
-  doc.setFontSize(18);
-  doc.text(`Project Report: ${reportData.project.project_name}`, 14, 20);
+    const doc = new jsPDF();
   
-  doc.setFontSize(12);
-  doc.text(`Team: ${reportData.project.team_name}`, 14, 30);
-  doc.text(`Team Lead: ${reportData.project.team_lead_name}`, 14, 38);
-  doc.text(`Status: ${reportData.project.status}`, 14, 46);
-  doc.text(`Priority: ${reportData.project.priority}`, 14, 54);
-  doc.text(`Start Date: ${new Date(reportData.project.start_datetime).toLocaleDateString()}`, 14, 62);
-  doc.text(`End Date: ${new Date(reportData.project.end_datetime).toLocaleDateString()}`, 14, 70);
+    // Add project header
+    doc.setFontSize(18);
+    doc.text(`Project Report: ${reportData.project.project_name}`, 14, 20);
   
-  // Add team members table
-  doc.text('Team Members:', 14, 85);
+    doc.setFontSize(12);
+    doc.text(`Team: ${reportData.project.team_name}`, 14, 30);
+    doc.text(`Team Lead: ${reportData.project.team_lead_name}`, 14, 38);
+    doc.text(`Status: ${reportData.project.status}`, 14, 46);
+    doc.text(`Priority: ${reportData.project.priority}`, 14, 54);
+    doc.text(`Start Date: ${new Date(reportData.project.start_datetime).toLocaleDateString()}`, 14, 62);
+    doc.text(`End Date: ${new Date(reportData.project.end_datetime).toLocaleDateString()}`, 14, 70);
   
-  const memberData = reportData.teamMembers.map(member => [
-    member.name,
-    member.role,
-    `${member.completed_tasks}/${member.total_tasks}`,
-    `${Math.round((member.completed_tasks / member.total_tasks) * 100 || 0)}%`
-  ]);
+    // Add team members table
+    doc.text('Team Members:', 14, 85);
+    
+    const memberData = reportData.teamMembers.map(member => [
+      member.name,
+      member.role,
+      `${member.completed_tasks}/${member.total_tasks}`,
+      `${Math.round((member.completed_tasks / member.total_tasks) * 100 || 0)}%`
+    ]);
+    
+    autoTable(doc, {
+      startY: 90,
+      head: [['Name', 'Role', 'Tasks Completed', 'Completion Rate']],
+      body: memberData,
+      theme: 'grid',
+      headStyles: { fillColor: [41, 128, 185] }
+    });
   
-  doc.autoTable({
-    startY: 90,
-    head: [['Name', 'Role', 'Tasks Completed', 'Completion Rate']],
-    body: memberData,
-    theme: 'grid',
-    headStyles: { fillColor: [41, 128, 185] }
-  });
+    // Add tasks table
+    doc.text('Project Tasks:', 14, doc.lastAutoTable.finalY + 15);
+    
+    const taskData = reportData.tasks.map(task => [
+      task.task_name,
+      task.priority,
+      task.assigned_to_name || 'Unassigned',
+      task.status,
+      task.due_date ? new Date(task.due_date).toLocaleDateString() : '-'
+    ]);
+    
+    autoTable(doc, {
+      startY: doc.lastAutoTable.finalY + 20,
+      head: [['Task', 'Priority', 'Assigned To', 'Status', 'Due Date']],
+      body: taskData,
+      theme: 'grid',
+      headStyles: { fillColor: [41, 128, 185] }
+    });
   
-  // Add tasks table
-  doc.text('Project Tasks:', 14, doc.lastAutoTable.finalY + 15);
+    // Add summary
+    const completedTasks = reportData.tasks.filter(t => t.status === 'completed').length;
+    const totalTasks = reportData.tasks.length;
+    const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    
+    doc.text(`Project Completion: ${completionRate}% (${completedTasks}/${totalTasks} tasks)`, 
+      14, doc.lastAutoTable.finalY + 15);
   
-  const taskData = reportData.tasks.map(task => [
-    task.task_name,
-    task.priority,
-    task.assigned_to_name || 'Unassigned',
-    task.status,
-    task.due_date ? new Date(task.due_date).toLocaleDateString() : '-'
-  ]);
+    // Save the PDF
+    doc.save(`Project_Report_${reportData.project.project_name}.pdf`);
+  };
   
-  doc.autoTable({
-    startY: doc.lastAutoTable.finalY + 20,
-    head: [['Task', 'Priority', 'Assigned To', 'Status', 'Due Date']],
-    body: taskData,
-    theme: 'grid',
-    headStyles: { fillColor: [41, 128, 185] }
-  });
-  
-  // Add summary
-  const completedTasks = reportData.tasks.filter(t => t.status === 'completed').length;
-  const totalTasks = reportData.tasks.length;
-  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-  
-  doc.text(`Project Completion: ${completionRate}% (${completedTasks}/${totalTasks} tasks)`, 
-    14, doc.lastAutoTable.finalY + 15);
-  
-  // Save the PDF
-  doc.save(`Project_Report_${reportData.project.project_name}.pdf`);
-};
-
   // Fetch team statistics
   const fetchTeamStats = async () => {
     if (!userId || viewMode !== 'teams') return;

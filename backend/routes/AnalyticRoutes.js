@@ -423,36 +423,64 @@ router.get("/hr/project-report/:projectId", async (req, res) => {
         u.id,
         u.name,
         u.email,
-        u.role,
-        (SELECT COUNT(*) FROM tasks WHERE assigned_to = u.id AND project_id = ? AND status = 'completed') AS completed_tasks,
-        (SELECT COUNT(*) FROM tasks WHERE assigned_to = u.id AND project_id = ?) AS total_tasks
+        u.role
       FROM teams t
       JOIN users u ON FIND_IN_SET(u.id, t.members) > 0 OR t.team_lead = u.id
       WHERE t.id = ?
-    `, [projectId, projectId, projectDetails[0].team_id]);
-
+    `, [projectDetails[0].team_id]);
     // Get tasks with completion status
     const [tasks] = await db.query(`
-      SELECT 
-        t.id,
-        t.task_name,
-        t.description,
-        t.priority,
-        t.status,
-        t.due_date,
-        u.name AS assigned_to_name,
-        u.id AS assigned_to_id
-      FROM tasks t
-      LEFT JOIN users u ON t.assigned_to = u.id
-      WHERE t.project_id = ?
-      ORDER BY t.priority DESC, t.due_date ASC
+       SELECT 
+        id,
+        title,
+        description,
+        priority,
+        status,
+        due_date,
+        created_at
+      FROM tasks
+      WHERE project_id = ?
+      ORDER BY 
+        FIELD(priority, 'high', 'medium', 'low') DESC,
+        due_date ASC
     `, [projectId]);
+    if (!projectDetails.length) {
+      return res.status(404).json({ error: "Project not found" });
+    }
 
     res.json({
       project: projectDetails[0],
       teamMembers,
       tasks
     });
+  } catch (err) {
+    console.error("Database error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+// Get projects for calendar view (only pending/active projects)
+router.get("/calendar-projects", async (req, res) => {
+  try {
+    const [results] = await db.query(`
+      SELECT 
+        p.id,
+        p.task_name AS title,
+        p.start_datetime AS start,
+        p.end_datetime AS end,
+        p.priority,
+        p.status,
+        t.team_name,
+        p.description
+      FROM projects p
+      JOIN teams t ON p.team_id = t.id
+      WHERE p.status = 'active'
+      AND (t.created_by = ? 
+        OR t.team_lead = ?
+        OR FIND_IN_SET(?, t.members) > 0)
+      ORDER BY p.start_datetime
+    `, [req.userId, req.userId, req.userId]);
+    
+    res.json(results);
   } catch (err) {
     console.error("Database error:", err);
     res.status(500).json({ error: err.message });

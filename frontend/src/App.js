@@ -4,7 +4,7 @@ import "./App.css";
 import Tasks from "./components/TaskAnalyticsDashboard.js";
 import Team from "./components/Team";
 import Login from "./components/Login";
-import Chat from "./components/Chat";
+
 import MeetingCalendar from "./components/Calendar";
 import AdminDashboard from "./pages/AdminDashboard";
 import HRDashboard from "./pages/HRDashboard";
@@ -51,7 +51,7 @@ function App() {
           <>
             <nav className="sidebar">
               <div className="logo-container">
-                <h1 className="logo">WorkFlow</h1>
+                <h1 className="logo">Flowforge-</h1>
               </div>
               <ul className="nav-links">
                 <li><Link to="/dashboard">Dashboard</Link></li>
@@ -59,7 +59,7 @@ function App() {
                   <li><Link to="/tasks">Task Analytics</Link></li>
                 )} 
                 <li><Link to="/calendar">Calendar</Link></li>
-                <li><Link to="/chat">Chat</Link></li>
+                
                 {/* Only show Team link for admin/hr */}
                 {(user?.role === 'admin' || user?.role === 'hr') && (
                   <li><Link to="/team">Team</Link></li>
@@ -110,14 +110,7 @@ function App() {
                     </ProtectedRoute>
                   } 
                 />
-                <Route 
-                  path="/chat" 
-                  element={
-                    <ProtectedRoute user={user} allowedRoles={['admin', 'hr', 'employee']}>
-                      <Chat />
-                    </ProtectedRoute>
-                  } 
-                />
+               
                 <Route 
                   path="profile" 
                   element={

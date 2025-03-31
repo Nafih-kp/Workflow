@@ -1,330 +1,243 @@
-/* ProjectCalendar.css */
-.project-calendar-container {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #fff;
+/* Project Calendar Styles */
+
+.calendar-container {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #1f2937;
+  background-color: #f9fafb;
   border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   margin: 20px 0;
-  padding: 20px;
-  width: 100%;
-}
-
-/* Calendar Header */
-.calendar-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.calendar-title-section {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.calendar-title-section h2 {
-  margin: 0;
-  color: #333;
-  font-size: 1.5rem;
-}
-
-.view-toggle {
-  display: flex;
-  border-radius: 4px;
   overflow: hidden;
 }
 
-.view-button {
-  background-color: #f5f5f5;
-  border: 1px solid #ddd;
-  padding: 8px 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-  font-size: 0.9rem;
+/* Toolbar */
+.calendar-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background-color: #fff;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.view-button:not(:last-child) {
-  border-right: none;
+.view-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.view-button {
+  padding: 8px 16px;
+  border: 1px solid #e5e7eb;
+  background-color: #fff;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .view-button.active {
-  background-color: #2196F3;
-  color: white;
-  border-color: #2196F3;
+  background-color: #f3f4f6;
+  border-color: #d1d5db;
+  font-weight: 500;
 }
 
-.calendar-nav {
+.view-button:hover {
+  background-color: #f9fafb;
+}
+
+.date-navigation {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 16px;
 }
 
 .nav-button {
-  background-color: #f5f5f5;
-  border: 1px solid #ddd;
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  background-color: #fff;
   border-radius: 4px;
-  padding: 8px 15px;
+  font-size: 14px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .nav-button:hover {
-  background-color: #e0e0e0;
+  background-color: #f9fafb;
 }
 
-.current-month {
+.current-period {
+  font-size: 18px;
+  font-weight: 500;
   margin: 0;
-  font-size: 1.2rem;
-  color: #333;
-  min-width: 150px;
-  text-align: center;
-}
-
-/* Calendar Statistics */
-.calendar-stats {
-  display: flex;
-  gap: 15px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.stat-box {
-  flex: 1;
-  min-width: 120px;
-  background-color: #f9f9f9;
-  border-radius: 6px;
-  padding: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.stat-label {
-  font-size: 0.85rem;
-  color: #666;
-  margin-bottom: 5px;
-}
-
-.stat-value {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #333;
 }
 
 /* Month View */
-.calendar-content {
-  overflow-x: auto;
-}
-
-.calendar-row {
-  display: flex;
-  width: 100%;
-}
-
-.calendar-cell {
-  flex: 1;
-  min-height: 120px;
-  border: 1px solid #ddd;
-  padding: 5px;
-  position: relative;
-}
-
-.calendar-cell.header {
-  min-height: auto;
+.calendar-month-view {
   padding: 10px;
-  background-color: #f5f5f5;
-  font-weight: 600;
-  text-align: center;
 }
 
-.calendar-cell.empty {
-  background-color: #f9f9f9;
+.calendar-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background-color: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.weekday {
+  padding: 10px;
+  text-align: center;
+  font-weight: 500;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.calendar-body {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-gap: 1px;
+  background-color: #e5e7eb;
+}
+
+.calendar-day {
+  min-height: 120px;
+  background-color: #fff;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-day.empty {
+  background-color: #f9fafb;
+}
+
+.day-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
 }
 
 .day-number {
-  font-size: 0.9rem;
-  color: #555;
-  position: absolute;
-  top: 5px;
-  right: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  height: 24px;
+  width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
 }
 
-.has-projects {
-  background-color: #f0f8ff;
-}
-
-.projects-container {
-  margin-top: 25px;
+.day-projects {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+  overflow-y: auto;
+  max-height: 90px;
 }
 
-.project-indicator {
-  background-color: #2196F3;
-  color: white;
-  padding: 3px 6px;
-  border-radius: 3px;
-  font-size: 0.75rem;
+.day-project {
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 4px;
   cursor: pointer;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  transition: transform 0.1s;
 }
 
-.more-projects {
-  font-size: 0.75rem;
-  color: #666;
-  text-align: center;
-  padding: 2px;
-  margin-top: 2px;
+.day-project:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.project-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status-indicator {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.status-indicator.completed {
+  color: #10b981;
+}
+
+.status-indicator.active {
+  color: #3b82f6;
+}
+
+.status-indicator.pending {
+  color: #f59e0b;
 }
 
 /* Timeline View */
-.timeline-container {
-  width: 100%;
+.timeline-view {
+  padding: 10px;
   overflow-x: auto;
 }
 
 .timeline-header {
   display: flex;
-  position: sticky;
-  top: 0;
-  background-color: #fff;
-  z-index: 1;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.timeline-team-column {
-  width: 200px;
-  min-width: 200px;
-  padding: 10px;
-  background-color: #f5f5f5;
-  font-weight: 600;
-  border-bottom: 1px solid #ddd;
-}
-
-.timeline-dates {
-  display: flex;
+.timeline-month {
   flex: 1;
-  border-bottom: 1px solid #ddd;
-}
-
-.timeline-date-label {
-  width: 40px;
-  padding: 10px 0;
+  padding: 10px;
   text-align: center;
-  font-size: 0.75rem;
-  border-right: 1px solid #eee;
-  flex-shrink: 0;
-}
-
-.timeline-body {
-  display: flex;
-  flex-direction: column;
+  font-weight: 500;
+  background-color: #f3f4f6;
+  color: #4b5563;
 }
 
 .timeline-team {
   display: flex;
-  border-bottom: 1px solid #eee;
+  margin: 10px 0;
+  border-bottom: 1px solid #f3f4f6;
 }
 
-.timeline-team-name {
-  width: 200px;
-  min-width: 200px;
+.team-name {
+  width: 150px;
   padding: 10px;
-  background-color: #f9f9f9;
   font-weight: 500;
+  border-right: 1px solid #e5e7eb;
+  background-color: #f9fafb;
 }
 
-.timeline-projects {
-  flex: 1;
-}
-
-.timeline-project-row {
-  display: flex;
-  height: 40px;
-  margin: 5px 0;
-}
-
-.timeline-project-name {
-  width: 200px;
-  min-width: 200px;
-  padding: 0 10px;
-  display: none;
-}
-
-.timeline-project-bar-container {
+.team-projects {
   flex: 1;
   position: relative;
+  height: 80px;
 }
 
-.timeline-project-bar {
+.timeline-project {
   position: absolute;
-  top: 5px;
-  height: 30px;
-  background-color: #2196F3;
+  height: 24px;
+  top: 10px;
   border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 0.8rem;
-  cursor: pointer;
-  padding: 0 10px;
-  overflow: hidden;
+  font-size: 12px;
+  padding: 4px 8px;
   white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.timeline-project-label {
-  pointer-events: none;
-}
-
-/* List View */
-.project-list {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.project-list table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.project-list th,
-.project-list td {
-  padding: 10px 15px;
-  text-align: left;
-  border-bottom: 1px solid #ddd;
-}
-
-.project-list th {
-  background-color: #f5f5f5;
-  font-weight: 600;
-}
-
-.project-list tr {
   cursor: pointer;
-  transition: background-color 0.2s;
+  border: 1px solid;
+  transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.project-list tr:hover {
-  background-color: #f0f8ff;
-}
-
-.priority-badge,
-.status-badge {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 12px;
-  color: white;
-  font-size: 0.75rem;
-  font-weight: 500;
+.timeline-project:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 10;
 }
 
 /* Project Details Modal */
-.project-details-overlay {
+.project-details-modal {
   position: fixed;
   top: 0;
   left: 0;
@@ -332,131 +245,95 @@
   bottom: 0;
   background-color: rgba(0, 0, 0, 0.5);
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   z-index: 1000;
 }
 
-.project-details-modal {
-  background-color: white;
+.modal-content {
+  background-color: #fff;
   border-radius: 8px;
   width: 90%;
-  max-width: 600px;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  max-width: 500px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
-.project-details-header {
-  padding: 15px 20px;
-  border-bottom: 1px solid #eee;
+.modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.project-details-header h3 {
+.modal-header h2 {
   margin: 0;
-  color: #333;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .close-button {
   background: none;
   border: none;
-  font-size: 1.5rem;
+  font-size: 24px;
   cursor: pointer;
-  color: #777;
+  line-height: 1;
+  color: #6b7280;
 }
 
-.project-details-content {
+.modal-body {
   padding: 20px;
 }
 
 .detail-row {
-  margin-bottom: 15px;
+  margin-bottom: 12px;
 }
 
-.detail-label {
+.detail-row strong {
   font-weight: 500;
-  color: #555;
-  display: block;
-  margin-bottom: 5px;
+  margin-right: 6px;
 }
 
-.detail-value {
-  color: #333;
-}
-
-.detail-description {
-  background-color: #f9f9f9;
-  padding: 10px;
-  border-radius: 4px;
-  margin-top: 5px;
+.detail-row.description p {
+  margin-top: 8px;
   white-space: pre-line;
 }
 
-/* Responsive styles */
+/* Utilities */
+.loading-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  font-size: 16px;
+  color: #6b7280;
+}
+
+.error-message {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  padding: 16px;
+  border-radius: 6px;
+  margin: 20px 0;
+  font-size: 14px;
+}
+
+/* Responsive adjustments */
 @media (max-width: 768px) {
-  .calendar-header {
+  .calendar-toolbar {
     flex-direction: column;
-    gap: 15px;
-    align-items: flex-start;
+    gap: 12px;
   }
   
-  .calendar-title-section {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  .day-number {
+    font-size: 12px;
   }
   
-  .stat-box {
-    min-width: 100px;
-  }
-  
-  .calendar-cell {
+  .calendar-day {
     min-height: 80px;
   }
   
-  .project-details-modal {
-    width: 95%;
+  .team-name {
+    width: 100px;
   }
-}
-
-/* Loading and Error States */
-.loading, .error-message, .no-data {
-  padding: 40px;
-  text-align: center;
-  color: #666;
-  font-size: 1rem;
-}
-
-.error-message {
-  color: #d32f2f;
-}
-.error-message {
-  background-color: #ffebee;
-  border-left: 4px solid #f44336;
-  padding: 12px 16px;
-  margin: 10px 0;
-  border-radius: 4px;
-  color: #b71c1c;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-}
-
-.error-message::before {
-  content: "⚠️";
-  margin-right: 8px;
-  font-size: 18px;
-}
-
-.no-data {
-  padding: 20px;
-  text-align: center;
-  color: #757575;
-  font-style: italic;
-  background-color: #f5f5f5;
-  border-radius: 4px;
-  margin: 20px 0;
 }
