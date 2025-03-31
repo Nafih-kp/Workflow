@@ -124,6 +124,27 @@ button:disabled {
   color: #4a90e2;
 }
 
+.code-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.copy-btn {
+  padding: 4px 8px;
+  background-color: #f0f0f0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.copy-btn:hover {
+  background-color: #e0e0e0;
+}
+
 .loading-code {
   color: #777;
   font-style: italic;
