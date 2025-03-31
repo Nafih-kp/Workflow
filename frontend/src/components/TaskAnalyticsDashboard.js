@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { saveAs } from 'file-saver';
+import './TaskAnalyticsStyles.css';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { 
