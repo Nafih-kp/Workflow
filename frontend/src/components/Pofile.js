@@ -19,6 +19,17 @@ const Profile = () => {
   const [employeeCode, setEmployeeCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text)
+      .then(() => {
+        // You can add a toast or temporary message here if you want
+        console.log('Code copied to clipboard');
+      })
+      .catch(err => {
+        console.error('Failed to copy code: ', err);
+      });
+  };
+
   const fetchHrInviteCode = useCallback(async (admin_id) => {
     try {
       setIsLoading(true);
@@ -31,7 +42,6 @@ const Profile = () => {
       console.log("HR invite code response:", response.data);
 
       if (response.data && response.data.success) {
-        // Check if we have inviteCode or invite_code in the response
         const code = response.data.inviteCode || response.data.invite_code;
         if (code) {
           setHrCode(code);
@@ -61,7 +71,6 @@ const Profile = () => {
       console.log("Employee invite code response:", response.data);
 
       if (response.data && response.data.success) {
-        // Check if we have inviteCode or invite_code
         const code = response.data.inviteCode || response.data.invite_code;
         if (code) {
           setEmployeeCode(code);
@@ -79,7 +88,6 @@ const Profile = () => {
     }
   }, []);
 
-  // Fetch user profile from backend
   const fetchUserProfile = useCallback(async (userId) => {
     try {
       const response = await axios.get(`http://localhost:5000/api/Profile/${userId}`);
@@ -99,10 +107,8 @@ const Profile = () => {
     console.log("Stored user:", storedUser);
     
     if (storedUser) {
-      // Try to fetch the latest user data from backend
       fetchUserProfile(storedUser.id).then(latestUserData => {
         if (latestUserData) {
-          // Update with the latest data from server
           const updatedUser = { ...storedUser, ...latestUserData };
           localStorage.setItem("user", JSON.stringify(updatedUser));
           setUser(updatedUser);
@@ -112,7 +118,6 @@ const Profile = () => {
             role: updatedUser.role 
           });
         } else {
-          // Fallback to stored data if fetch fails
           setUser(storedUser);
           setFormData({ 
             name: storedUser.name, 
@@ -144,34 +149,25 @@ const Profile = () => {
       setUpdateError("");
       setUpdateSuccess("");
       
-      // Validate input
       if (!formData.name.trim()) {
         setUpdateError("Name cannot be empty");
         setIsUpdating(false);
         return;
       }
       
-      // Call API to update profile
       const response = await axios.put(
         `http://localhost:5000/api/Profile/update/${user.id}`,
         { name: formData.name }
       );
       
       if (response.data && response.data.success) {
-        // Update local state with returned user data
         const updatedUser = response.data.user;
-        
-        // Update localStorage
         const storedUser = JSON.parse(localStorage.getItem("user"));
         const mergedUser = { ...storedUser, ...updatedUser };
         localStorage.setItem("user", JSON.stringify(mergedUser));
-        
-        // Update component state
         setUser(mergedUser);
         setIsEditing(false);
         setUpdateSuccess("Profile updated successfully!");
-        
-        // Clear success message after 3 seconds
         setTimeout(() => setUpdateSuccess(""), 3000);
       } else {
         setUpdateError(response.data?.message || "Failed to update profile");
@@ -190,7 +186,6 @@ const Profile = () => {
   const handleCancel = () => {
     setIsEditing(false);
     setUpdateError("");
-    // Reset form data to current user data
     setFormData({
       name: user.name,
       email: user.email,
@@ -236,7 +231,6 @@ const Profile = () => {
           <p className="role">{user.role}</p>
         </div>
 
-        {/* Admin Section */}
         {user.role === "admin" && (
           <div className="hr-access-section">
             <h3>HR Access Management</h3>
@@ -244,7 +238,16 @@ const Profile = () => {
               <p className="loading-code">Loading access code...</p>
             ) : hrCode ? (
               <div className="access-details">
-                <p>HR Access Code: <strong>{hrCode}</strong></p>
+                <div className="code-container">
+                  <p>HR Access Code: <strong>{hrCode}</strong></p>
+                  <button 
+                    className="copy-btn" 
+                    onClick={() => copyToClipboard(hrCode)}
+                    title="Copy to clipboard"
+                  >
+                    Copy Code
+                  </button>
+                </div>
                 <p>Share this code with HR personnel during registration.</p>
               </div>
             ) : (
@@ -253,7 +256,6 @@ const Profile = () => {
           </div>
         )}
 
-        {/* HR Section */}
         {user.role === "hr" && (
           <div className="employee-access-section">
             <h3>Employee Access Management</h3>
@@ -261,7 +263,16 @@ const Profile = () => {
               <p className="loading-code">Loading access code...</p>
             ) : employeeCode ? (
               <div className="access-details">
-                <p>Employee Access Code: <strong>{employeeCode}</strong></p>
+                <div className="code-container">
+                  <p>Employee Access Code: <strong>{employeeCode}</strong></p>
+                  <button 
+                    className="copy-btn" 
+                    onClick={() => copyToClipboard(employeeCode)}
+                    title="Copy to clipboard"
+                  >
+                    Copy Code
+                  </button>
+                </div>
                 <p>Share this code with employees during registration.</p>
               </div>
             ) : (
