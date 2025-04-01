@@ -518,8 +518,8 @@ const AdminDashboard = () => {
 
   return (
     <div className="dashboard">
-      <h1>Welcome to Flowforge Dashboard</h1>
-      <h2>Your Role: {userRole}</h2>
+      <h1>Dashboard</h1>
+      
 
       {userRole === 'hr' && (
         <div className="hr-section">

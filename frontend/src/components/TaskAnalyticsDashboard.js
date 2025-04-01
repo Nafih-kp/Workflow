@@ -347,7 +347,7 @@ const TaskAnalyticsDashboard = () => {
           className={viewMode === 'hr-projects' ? 'active' : ''} 
           onClick={() => setViewMode('hr-projects')}
         >
-          HR Projects View
+          Report
         </button>
       </div>
       
@@ -515,7 +515,7 @@ const TaskAnalyticsDashboard = () => {
 
 {viewMode === 'hr-projects' && (
   <div className="hr-projects-view">
-    <h2>Ongoing Projects - HR View</h2>
+    <h2>Projects - View</h2>
     
     <div className="projects-table-container">
       <table className="projects-table">

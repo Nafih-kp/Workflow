@@ -51,7 +51,7 @@ function App() {
           <>
             <nav className="sidebar">
               <div className="logo-container">
-                <h1 className="logo">Flowforge-</h1>
+                <h1 className="logo">Flowforge</h1>
               </div>
               <ul className="nav-links">
                 <li><Link to="/dashboard">Dashboard</Link></li>

@@ -84,33 +84,22 @@ function BasicProjectCalendar() {
     return new Date(date).toLocaleString('default', { month: 'long' });
   };
 
-  // Group projects by month
-  const groupByMonth = (projects) => {
-    const grouped = {};
+  // Group projects by month - modified to only show in end month
+const groupByMonth = (projects) => {
+  const grouped = {};
+  
+  projects.forEach(project => {
+    const endMonth = getMonthName(project.endDate);
     
-    projects.forEach(project => {
-      const startMonth = getMonthName(project.startDate);
-      const endMonth = getMonthName(project.endDate);
-      
-      // Add to start month
-      if (!grouped[startMonth]) {
-        grouped[startMonth] = [];
-      }
-      grouped[startMonth].push(project);
-      
-      // If project spans multiple months, add to those months too
-      if (startMonth !== endMonth) {
-        if (!grouped[endMonth]) {
-          grouped[endMonth] = [];
-        }
-        if (!grouped[endMonth].find(p => p.id === project.id)) {
-          grouped[endMonth].push(project);
-        }
-      }
-    });
-    
-    return grouped;
-  };
+    // Add to end month only
+    if (!grouped[endMonth]) {
+      grouped[endMonth] = [];
+    }
+    grouped[endMonth].push(project);
+  });
+  
+  return grouped;
+};
 
   // Format date
   const formatDate = (date) => {

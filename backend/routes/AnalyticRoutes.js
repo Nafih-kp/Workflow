@@ -369,7 +369,7 @@ router.get("/hr/ongoing-projects", async (req, res) => {
       FROM projects p
       JOIN teams t ON p.team_id = t.id
       JOIN users u ON FIND_IN_SET(u.id, t.members) > 0
-      WHERE p.status = 'active'
+      WHERE p.status IN ('active', 'completed')
       AND (t.created_by = ? OR FIND_IN_SET(?, t.members) > 0 OR t.team_lead = ?)
       GROUP BY p.id
       ORDER BY p.end_datetime ASC
