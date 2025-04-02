@@ -285,7 +285,7 @@
   /* Modify only the tooltip-related CSS */
 .user-team-tooltip {
   position: absolute;
-  left: 100%;
+  left: 75px;
   top: 50%;
   transform: translateY(-50%);
   width: 300px;

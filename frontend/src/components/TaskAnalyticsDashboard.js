@@ -167,7 +167,7 @@ const TaskAnalyticsDashboard = () => {
     if (!reportData) return;
   
     const doc = new jsPDF();
-  
+    
     // Add project header
     doc.setFontSize(18);
     doc.text(`Project Report: ${reportData.project.project_name}`, 14, 20);
@@ -180,19 +180,17 @@ const TaskAnalyticsDashboard = () => {
     doc.text(`Start Date: ${new Date(reportData.project.start_datetime).toLocaleDateString()}`, 14, 62);
     doc.text(`End Date: ${new Date(reportData.project.end_datetime).toLocaleDateString()}`, 14, 70);
   
-    // Add team members table
+    // Add team members table (simplified without task completion)
     doc.text('Team Members:', 14, 85);
     
     const memberData = reportData.teamMembers.map(member => [
       member.name,
-      member.role,
-      `${member.completed_tasks}/${member.total_tasks}`,
-      `${Math.round((member.completed_tasks / member.total_tasks) * 100 || 0)}%`
+      member.role
     ]);
     
     autoTable(doc, {
       startY: 90,
-      head: [['Name', 'Role', 'Tasks Completed', 'Completion Rate']],
+      head: [['Name', 'Role']],
       body: memberData,
       theme: 'grid',
       headStyles: { fillColor: [41, 128, 185] }
@@ -202,16 +200,15 @@ const TaskAnalyticsDashboard = () => {
     doc.text('Project Tasks:', 14, doc.lastAutoTable.finalY + 15);
     
     const taskData = reportData.tasks.map(task => [
-      task.task_name,
+      task.title,
       task.priority,
-      task.assigned_to_name || 'Unassigned',
       task.status,
       task.due_date ? new Date(task.due_date).toLocaleDateString() : '-'
     ]);
     
     autoTable(doc, {
       startY: doc.lastAutoTable.finalY + 20,
-      head: [['Task', 'Priority', 'Assigned To', 'Status', 'Due Date']],
+      head: [['Task', 'Priority', 'Status', 'Due Date']],
       body: taskData,
       theme: 'grid',
       headStyles: { fillColor: [41, 128, 185] }
@@ -224,6 +221,87 @@ const TaskAnalyticsDashboard = () => {
     
     doc.text(`Project Completion: ${completionRate}% (${completedTasks}/${totalTasks} tasks)`, 
       14, doc.lastAutoTable.finalY + 15);
+  
+    // Add a new page for user performance analytics
+    doc.addPage();
+    doc.setFontSize(18);
+    doc.text('User Performance Analytics', 14, 20);
+    
+    // Fetch user performance data
+    try {
+      const response = await api.get('/api/analytics/user-performance');
+      const userPerformanceData = response.data;
+      
+      if (userPerformanceData.length > 0) {
+        // Add user performance table
+        doc.setFontSize(12);
+        doc.text('User Performance Details:', 14, 40);
+        
+        const userPerfData = userPerformanceData.map(user => [
+          user.user_name,
+          user.assigned_projects,
+          user.completed_projects,
+          `${user.completion_rate}%`,
+          `${Math.round(user.avg_duration_days)} days`
+        ]);
+        
+        autoTable(doc, {
+          startY: 50,
+          head: [['User', 'Assigned', 'Completed', 'Completion Rate', 'Avg Duration']],
+          body: userPerfData,
+          theme: 'grid',
+          headStyles: { fillColor: [41, 128, 185] }
+        });
+  
+        // Add charts (simulated with tables since we can't directly embed charts in jsPDF)
+        
+        // Completion Rate Bar Chart (simulated)
+        doc.text('Completion Rate by User:', 14, doc.lastAutoTable.finalY + 20);
+        
+        const completionRateData = userPerformanceData.map(user => ({
+          user: user.user_name,
+          rate: user.completion_rate
+        }));
+        
+        autoTable(doc, {
+          startY: doc.lastAutoTable.finalY + 25,
+          head: [['User', 'Completion Rate (%)']],
+          body: completionRateData.map(item => [item.user, item.rate]),
+          theme: 'grid',
+          headStyles: { fillColor: [41, 128, 185] },
+          columnStyles: {
+            1: { cellWidth: 40 }
+          },
+          didDrawCell: (data) => {
+            if (data.column.index === 1 && data.row.index > 0) {
+              const rate = parseFloat(data.cell.raw);
+              const width = (rate / 100) * 40;
+              doc.setFillColor(0, 114, 188);
+              doc.rect(data.cell.x + 1, data.cell.y + 1, width, data.cell.height - 2, 'F');
+            }
+          }
+        });
+  
+        // Projects Distribution (simulated)
+        doc.text('Projects Distribution:', 14, doc.lastAutoTable.finalY + 20);
+        
+        const projectsData = [
+          ['Assigned', userPerformanceData.reduce((sum, user) => sum + user.assigned_projects, 0)],
+          ['Completed', userPerformanceData.reduce((sum, user) => sum + user.completed_projects, 0)]
+        ];
+        
+        autoTable(doc, {
+          startY: doc.lastAutoTable.finalY + 25,
+          head: [['Type', 'Count']],
+          body: projectsData,
+          theme: 'grid',
+          headStyles: { fillColor: [41, 128, 185] }
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching user performance for PDF:', error);
+      doc.text('Could not load user performance data', 14, 40);
+    }
   
     // Save the PDF
     doc.save(`Project_Report_${reportData.project.project_name}.pdf`);

@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const router = express.Router();
+
 const mysql = require("mysql2");
 const app = express();
 const bcrypt = require("bcrypt");
@@ -10,8 +11,10 @@ app.use(express.json());
 const db = mysql.createConnection({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
+  port: process.env.DB_PORT,
   password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME
+  database: process.env.DB_NAME,
+  connectionLimit: 10,
 });
 
 // Signup route with employee and HR registration handling

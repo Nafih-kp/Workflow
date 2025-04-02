@@ -97,7 +97,7 @@ const Login = ({ onLogin }) => {
     <div className="landing-page">
       {/* Introduction Section */}
       <div className="intro-section">
-        <h1 className="app-title">WorkFlow</h1>
+        <h1 className="app-title">FlowForge</h1>
         <h2 className="app-tagline">Streamline Your Work, Amplify Your Productivity</h2>
         <div className="features-list">
           <div className="feature-card">
@@ -114,7 +114,7 @@ const Login = ({ onLogin }) => {
           </div>
         </div>
         <div className="testimonial">
-          <p>"WorkFlow has transformed how our team operates. Highly recommended!"</p>
+          <p>"ForgeFlow has transformed how our team operates. Highly recommended!"</p>
           <p>- Sarah T., Project Manager</p>
         </div>
       </div>
@@ -124,7 +124,7 @@ const Login = ({ onLogin }) => {
         <div className="auth-box">
           <h2>{isSignUp ? "Create your account" : "Sign in"}</h2>
           <p className="subtitle">
-            {isSignUp ? "Join WorkFlow today" : "Welcome back to WorkFlow"}
+            {isSignUp ? "Join ForgeFlow today" : "Welcome back to ForgeFlow"}
           </p>
           {error && <p className="error-message">{error}</p>}
 
