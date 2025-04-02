@@ -4,6 +4,7 @@ const mysql = require("mysql2");
 const cors = require("cors");
 const bodyParser = require("body-parser");
 const teamRoutes = require("./routes/teamRoutes");
+
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const adminRoutes = require("./routes/admin");
 const authRoutes = require("./routes/auth");
@@ -190,6 +191,7 @@ app.post("/api/login", (req, res) => {
 
 // Use routes
 app.use("/api", teamRoutes);
+
 app.use("/api/dash", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);

@@ -241,10 +241,13 @@ const Team = () => {
                       onChange={() => handleMemberSelection(user.id)}
                     />
                     {user.name} - {user.role}
-                    
+                    </div>
                     {/* Tooltip that appears on hover */}
-                    {hoveredUser === user.id && renderUserTeamInfo(user.id)}
-                  </div>
+                    {hoveredUser === user.id && (
+                    <div className="user-team-tooltip">
+                      {renderUserTeamInfo(user.id)}
+                    </div>
+                    )}
                 </li>
               ))}
             </ul>
@@ -300,7 +303,11 @@ const Team = () => {
               <li key={team.id} className="team-item">
                 <div className="team-header">
                   <strong>{team.team_name}</strong> 
-                  <button onClick={() => handleDeleteTeam(team.id)} className="delete-btn">
+                  <button
+                    onClick={() => handleDeleteTeam(team.id)}
+                    className="delete-btn"
+                    style={{ backgroundColor: '#a70616', color: 'white' }}
+                  >
                     ❌ Delete
                   </button>
                 </div>

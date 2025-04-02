@@ -268,9 +268,14 @@ router.get("/teams/:userId", (req, res) => {
     OR (FIND_IN_SET(?, t.members) > 0 AND t.created_by IN (SELECT id FROM users WHERE role = 'admin'))
 `;
 queryParams = [userId, userId, userId, userId, userId, userId, userId, userId];
-    } else {
-      return res.json([]); // Employees do not see teams
-    }
+} else if (user.role === 'employee') {
+  teamsQuery = `
+    SELECT t.* 
+    FROM teams t
+    WHERE t.team_lead = ?
+  `;
+  queryParams = [userId];
+}
 
     db.query(teamsQuery, queryParams, (err, teamsResult) => {
       if (err) return res.status(500).json({ error: err.message });
@@ -299,6 +304,61 @@ queryParams = [userId, userId, userId, userId, userId, userId, userId, userId];
 });
 
 
+router.get("/teamlead/teams/:userId", (req, res) => {
+    const userId = req.params.userId;
+  
+    // Fetch user details
+    db.query("SELECT id, name, role FROM users WHERE id = ?", [userId], (err, userResult) => {
+      if (err) return res.status(500).json({ error: err.message });
+      if (userResult.length === 0) return res.status(404).json({ error: "User not found" });
+  
+      const user = userResult[0];
+      let teamsQuery = "";
+      let queryParams = [];
+  
+     if (user.role === 'hr') {
+        teamsQuery = `
+        SELECT t.* 
+      FROM teams t
+      WHERE t.team_lead = ?
+  `;
+  queryParams = [userId];
+  } else if (user.role === 'employee') {
+    teamsQuery = `
+      SELECT t.* 
+      FROM teams t
+      WHERE t.team_lead = ?
+    `;
+    queryParams = [userId];
+  }
+  
+      db.query(teamsQuery, queryParams, (err, teamsResult) => {
+        if (err) return res.status(500).json({ error: err.message });
+  
+        // Fetch user names for team leads and members
+        db.query("SELECT id, name FROM users", (err, usersResult) => {
+          if (err) return res.status(500).json({ error: err.message });
+  
+          const usersMap = usersResult.reduce((acc, user) => {
+            acc[user.id] = user.name;
+            return acc;
+          }, {});
+  
+          // Format team data with teamLeadName and memberNames
+          const enhancedTeams = teamsResult.map(team => ({
+            ...team,
+            teamLeadName: usersMap[team.team_lead] || `Unknown (ID: ${team.team_lead})`,
+            memberNames: team.members.split(',').map(id => usersMap[id] || `Unknown (ID: ${id})`)
+            
+          }));
+  
+          res.json(enhancedTeams);
+        });
+      });
+    });
+  });
+
+  
 router.delete("/delete-team/:id", (req, res) => {
   const teamId = req.params.id;
   db.query("DELETE FROM teams WHERE id = ?", [teamId], (err, result) => {
@@ -306,5 +366,7 @@ router.delete("/delete-team/:id", (req, res) => {
     res.json({ message: "Team deleted successfully" });
   });
 });
+
+
 
 module.exports = router;

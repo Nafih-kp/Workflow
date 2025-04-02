@@ -4,7 +4,7 @@ import "./App.css";
 import Tasks from "./components/TaskAnalyticsDashboard.js";
 import Team from "./components/Team";
 import Login from "./components/Login";
-
+import Teamlead from "./components/Teamlead";
 import MeetingCalendar from "./components/Calendar";
 import AdminDashboard from "./pages/AdminDashboard";
 import HRDashboard from "./pages/HRDashboard";
@@ -64,6 +64,9 @@ function App() {
                 {(user?.role === 'admin' || user?.role === 'hr') && (
                   <li><Link to="/team">Team</Link></li>
                 )}
+                {(user?.role === 'employee' || user?.role === 'hr') && (
+                  <li><Link to="/teamlead">Teamlead</Link></li>
+                )}
                 <li><Link to="/profile">Profile</Link></li>
                 <li><button onClick={handleLogout}>Logout</button></li>
               </ul>
@@ -107,6 +110,14 @@ function App() {
                   element={
                     <ProtectedRoute user={user} allowedRoles={['admin', 'hr']}>
                       <Team />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/teamlead" 
+                  element={
+                    <ProtectedRoute user={user} allowedRoles={['employee', 'hr']}>
+                      <Teamlead />
                     </ProtectedRoute>
                   } 
                 />

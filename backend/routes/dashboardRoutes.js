@@ -115,9 +115,13 @@ router.put("/projects/:projectId/complete", (req, res) => {
   const projectId = req.params.projectId;
   const requestingUserId = req.headers['userid']; // Get the user trying to complete the project
   
-  // First check if the requesting user is the creator of the project/team
+  // Modified query to fetch team lead information
   const checkCreatorQuery = `
-    SELECT p.created_by AS project_creator, t.created_by AS team_creator, t.id AS team_id
+    SELECT 
+      p.created_by AS project_creator, 
+      t.created_by AS team_creator, 
+      t.id AS team_id,
+      t.team_lead AS team_lead  /* Add this line to get team lead ID */
     FROM projects p
     JOIN teams t ON p.team_id = t.id
     WHERE p.id = ?
@@ -133,7 +137,7 @@ router.put("/projects/:projectId/complete", (req, res) => {
       return res.status(404).json({ error: "Project not found" });
     }
     
-    const { project_creator, team_creator, team_id } = result[0];
+    const { project_creator, team_creator, team_id, team_lead } = result[0];
     
     // If requesting user is the project creator or team creator, mark as complete immediately
     if (requestingUserId == project_creator || requestingUserId == team_creator) {
@@ -141,7 +145,7 @@ router.put("/projects/:projectId/complete", (req, res) => {
     } 
     // Otherwise, create a notification for approval
     else {
-      createCompletionRequest(projectId, requestingUserId, team_creator, team_id, res);
+      createCompletionRequest(projectId, requestingUserId, team_lead, team_id, res);
     }
   });
 });
@@ -209,7 +213,7 @@ function createCompletionRequest(projectId, requestingUserId, approverUserId, te
         }
         
         res.json({ 
-          message: "Completion request sent to team owner for approval",
+          message: "Completion request sent to team lead for approval",
           projectId: projectId,
           notificationId: result.insertId
         });
