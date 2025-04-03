@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import '../components/Dashboard.css';
+import { host } from "../utils/ApiRoutes";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ const AdminDashboard = () => {
     
     // Define fetchTeamProjects inside the effect
     const fetchTeamProjects = (teamId) => {
-      axios.get(`http://localhost:5000/api/dash/projects/${teamId}`)
+      axios.get(`${host}/api/dash/projects/${teamId}`)
         .then((response) => {
           setTeamProjects(prev => ({
             ...prev,
@@ -75,7 +76,7 @@ const AdminDashboard = () => {
     headers['userid'] = userId;
     
     // Fetch teams
-    axios.get("http://localhost:5000/api/dash/teams", { headers })
+    axios.get(`${host}/api/dash/teams`, { headers })
       .then((response) => {
         console.log("Teams fetched:", response.data);
         setTeams(response.data);
@@ -105,7 +106,7 @@ const AdminDashboard = () => {
       });
       
     // Fetch notifications
-    axios.get("http://localhost:5000/api/dash/notifications", { headers })
+    axios.get(`${host}/api/dash/notifications`, { headers })
       .then((response) => {
         console.log("Notifications fetched:", response.data);
         setNotifications(response.data);
@@ -159,7 +160,7 @@ const AdminDashboard = () => {
     setEditingProjectId(projectId);
     setCurrentEditingTeamId(teamId); // Set the current editing team ID
     
-    axios.get(`http://localhost:5000/api/dash/projects/detail/${projectId}`, { headers: { userid: userId } })
+    axios.get(`${host}/api/dash/projects/detail/${projectId}`, { headers: { userid: userId } })
       .then(response => {
         setEditProject({
           teamId: teamId,
@@ -209,12 +210,12 @@ const AdminDashboard = () => {
     
     const headers = { 'userid': userId };
     
-    axios.put(`http://localhost:5000/api/dash/projects/${editingProjectId}`, projectData, { headers })
+    axios.put(`${host}/api/dash/projects/${editingProjectId}`, projectData, { headers })
       .then(response => {
         console.log("Project updated successfully:", response.data);
         setSuccessMessage(`Project "${editProject.task}" updated successfully!`);
         
-        axios.get(`http://localhost:5000/api/dash/projects/${editProject.teamId}`)
+        axios.get(`${host}/api/dash/projects/${editProject.teamId}`)
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,
@@ -314,7 +315,7 @@ const AdminDashboard = () => {
 
     const headers = { 'userid': userId };
 
-    axios.post('http://localhost:5000/api/dash/projects', projectData, { headers })
+    axios.post(`${host}/api/dash/projects`, projectData, { headers })
       .then(response => {
         console.log("Project saved successfully:", response.data);
         setSuccessMessage(`Project "${project.task}" created successfully!`);
@@ -333,7 +334,7 @@ const AdminDashboard = () => {
         }));
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`)
+        axios.get(`${host}/api/dash/projects/${teamId}`)
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,
@@ -356,7 +357,7 @@ const AdminDashboard = () => {
   const markProjectComplete = (projectId, teamId) => {
     const headers = { 'userid': userId };
     
-    axios.put(`http://localhost:5000/api/dash/projects/${projectId}/complete`, {}, { headers })
+    axios.put(`${host}/api/dash/projects/${projectId}/complete`, {}, { headers })
       .then(response => {
         console.log("Project completion response:", response.data);
         
@@ -369,7 +370,7 @@ const AdminDashboard = () => {
         }
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`)
+        axios.get(`${host}/api/dash/projects/${teamId}`)
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,
@@ -378,7 +379,7 @@ const AdminDashboard = () => {
           });
           
         // Also refresh notifications
-        axios.get("http://localhost:5000/api/dash/notifications", { headers })
+        axios.get(`${host}/api/dash/notifications`, { headers })
           .then((notificationsResponse) => {
             setNotifications(notificationsResponse.data);
           });
@@ -403,13 +404,13 @@ const AdminDashboard = () => {
     
     const headers = { 'userid': userId };
     
-    axios.delete(`http://localhost:5000/api/dash/projects/${projectId}`, { headers })
+    axios.delete(`${host}/api/dash/projects/${projectId}`, { headers })
       .then(response => {
         console.log("Project deleted:", response.data);
         setSuccessMessage(`Project deleted successfully!`);
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`)
+        axios.get(`${host}/api/dash/projects/${teamId}`)
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,
@@ -433,7 +434,7 @@ const AdminDashboard = () => {
   const handleNotificationAction = (notificationId, projectId, action) => {
     const headers = { 'userid': userId };
     
-    axios.put(`http://localhost:5000/api/dash/projects/${projectId}/completion-request/${action}`, 
+    axios.put(`${host}/api/dash/projects/${projectId}/completion-request/${action}`, 
       { notificationId }, 
       { headers }
     )
@@ -442,14 +443,14 @@ const AdminDashboard = () => {
         setSuccessMessage(`Project completion request ${action}d successfully!`);
         
         // Refresh notifications
-        axios.get("http://localhost:5000/api/dash/notifications", { headers })
+        axios.get(`${host}/api/dash/notifications`, { headers })
           .then((notificationsResponse) => {
             setNotifications(notificationsResponse.data);
           });
           
         // Refresh all team projects
         teams.forEach(team => {
-          axios.get(`http://localhost:5000/api/dash/projects/${team.id}`)
+          axios.get(`${host}/api/dash/projects/${team.id}`)
             .then((projectsResponse) => {
               setTeamProjects(prev => ({
                 ...prev,

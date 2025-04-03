@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./Login.css";
+import { host } from "../utils/ApiRoutes";
 
 const Login = ({ onLogin }) => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -49,7 +50,7 @@ const Login = ({ onLogin }) => {
           payload.accessCode = formData.accessCode;
         }
 
-        const response = await fetch("http://localhost:5000/api/signup", {
+        const response = await fetch(`${host}/api/signup`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
@@ -68,7 +69,7 @@ const Login = ({ onLogin }) => {
       }
     } else {
       try {
-        const response = await axios.post("http://localhost:5000/api/login", {
+        const response = await axios.post(`${host}/api/login`, {
           email: formData.email,
           password: formData.password,
         });

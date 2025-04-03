@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { saveAs } from 'file-saver';
 import './TaskAnalyticsStyles.css';
+import { host } from "../utils/ApiRoutes";
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { 
@@ -43,7 +44,7 @@ const TaskAnalyticsDashboard = () => {
 
   // Create axios instance with default headers
   const  api = axios.create({
-    baseURL: 'http://localhost:5000',
+    baseURL: `${host}`,
     headers: {
       'userid': userId
     }

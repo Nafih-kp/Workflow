@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import '../components/Dashboard.css';
+import { host } from "../utils/ApiRoutes";
 
 const EmployeeDashboard = () => {
   const navigate = useNavigate();
@@ -34,13 +35,13 @@ const EmployeeDashboard = () => {
         const headers = { userid: userId };
         
         // Fetch teams the employee is part of
-        const teamsResponse = await axios.get("http://localhost:5000/api/dash/teams", { headers });
+        const teamsResponse = await axios.get(`${host}/api/dash/teams`, { headers });
         setTeams(teamsResponse.data);
 
         // Fetch projects for each team
         const projectsResponses = await Promise.all(
           teamsResponse.data.map(team => 
-            axios.get(`http://localhost:5000/api/dash/projects/${team.id}`, { headers })
+            axios.get(`${host}/api/dash/projects/${team.id}`, { headers })
           )
         );
         
@@ -61,7 +62,7 @@ const EmployeeDashboard = () => {
   const fetchNotifications = async () => {
     try {
       const headers = { userid: userId };
-      const response = await axios.get("http://localhost:5000/api/dash/notifications", { headers });
+      const response = await axios.get(`${host}/api/dash/notifications`, { headers });
       setNotifications(response.data);
     } catch (error) {
       console.error("Error fetching notifications:", error);
@@ -76,7 +77,7 @@ const EmployeeDashboard = () => {
   const markProjectComplete = (projectId, teamId) => {
     const headers = { userid: userId };
     
-    axios.put(`http://localhost:5000/api/dash/projects/${projectId}/complete`, {}, { headers })
+    axios.put(`${host}/api/dash/projects/${projectId}/complete`, {}, { headers })
       .then(response => {
         if (response.data.notificationId) {
           setSuccessMessage("Project completion request submitted successfully!");
@@ -85,7 +86,7 @@ const EmployeeDashboard = () => {
         }
         
         // Refresh projects for this team
-        axios.get(`http://localhost:5000/api/dash/projects/${teamId}`, { headers })
+        axios.get(`${host}/api/dash/projects/${teamId}`, { headers })
           .then((projectsResponse) => {
             setTeamProjects(prev => ({
               ...prev,

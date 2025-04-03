@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './Calendar.css';
+import { host } from "../utils/ApiRoutes";
 
 function BasicProjectCalendar() {
   const [projects, setProjects] = useState([]);
@@ -19,14 +20,14 @@ function BasicProjectCalendar() {
     const userId = user.id;
     const headers = { userid: userId };
     
-    axios.get("http://localhost:5000/api/dash/teams", { headers })
+    axios.get(`${host}/api/dash/teams`, { headers })
       .then(response => {
         setTeams(response.data);
         return response.data;
       })
       .then(teamsData => {
         const projectPromises = teamsData.map(team => 
-          axios.get(`http://localhost:5000/api/dash/projects/${team.id}`, { headers })
+          axios.get(`${host}/api/dash/projects/${team.id}`, { headers })
             .then(response => ({ 
               teamId: team.id, 
               teamName: team.name, 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import "./Login.css"; // Assuming you're using the same styles
+import { host } from "../utils/ApiRoutes";
 
 const EmployeeRegister = () => {
   const navigate = useNavigate();
@@ -43,7 +44,7 @@ const EmployeeRegister = () => {
     }
 
     try {
-      const response = await axios.post("http://localhost:5000/api/signup", {
+      const response = await axios.post(`${host}/api/signup`, {
         username: formData.name,
         email: formData.email,
         password: formData.password,

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Profile.css";
 import axios from 'axios';
+import { host } from "../utils/ApiRoutes";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ const Profile = () => {
       console.log("Fetching HR invite code for admin:", admin_id);
       
       const response = await axios.get(
-        `http://localhost:5000/api/admin/get-hr-invite/${admin_id}`
+        `${host}/api/admin/get-hr-invite/${admin_id}`
       );
       
       console.log("HR invite code response:", response.data);
@@ -65,7 +66,7 @@ const Profile = () => {
       console.log("Fetching employee invite code for HR:", hr_id);
       
       const response = await axios.get(
-        `http://localhost:5000/api/hr/get-employee-invite/${hr_id}`
+        `${host}/api/hr/get-employee-invite/${hr_id}`
       );
       
       console.log("Employee invite code response:", response.data);
@@ -90,7 +91,7 @@ const Profile = () => {
 
   const fetchUserProfile = useCallback(async (userId) => {
     try {
-      const response = await axios.get(`http://localhost:5000/api/Profile/${userId}`);
+      const response = await axios.get(`${host}/api/Profile/${userId}`);
       
       if (response.data && response.data.success) {
         return response.data.user;
@@ -156,7 +157,7 @@ const Profile = () => {
       }
       
       const response = await axios.put(
-        `http://localhost:5000/api/Profile/update/${user.id}`,
+        `${host}/api/Profile/update/${user.id}`,
         { name: formData.name }
       );
       

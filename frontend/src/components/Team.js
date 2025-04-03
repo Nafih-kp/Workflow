@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./Team.css";
+import { host } from "../utils/ApiRoutes";
 
 const Team = () => {
   const navigate = useNavigate();
@@ -37,7 +38,7 @@ const Team = () => {
       try {
         // Fetch available members based on user's role and relationships
         const membersResponse = await axios.get(
-          `http://localhost:5000/api/available-members/${storedUser.id}`
+          `${host}/api/available-members/${storedUser.id}`
         );
         
         console.log("Available members:", membersResponse.data);
@@ -48,14 +49,14 @@ const Team = () => {
         }
         
         // Fetch all users for reference (needed for display purposes)
-        const usersResponse = await axios.get("http://localhost:5000/api/users");
+        const usersResponse = await axios.get(`${host}/api/users`);
         setUsers(usersResponse.data);
         
         // Fetch existing teams
         await fetchTeams();
 
         // Fetch user team and project information
-        const userTeamsResponse = await axios.get("http://localhost:5000/api/user-teams-info");
+        const userTeamsResponse = await axios.get(`${host}/api/user-teams-info`);
         setUserTeamInfo(userTeamsResponse.data);
       } catch (error) {
         console.error("Error in initialization:", error);
@@ -76,7 +77,7 @@ const Team = () => {
         return;
       }
   
-      const response = await axios.get("http://localhost:5000/api/teams", {
+      const response = await axios.get(`${host}/api/teams`, {
         headers: {
           "adminid": storedUser.id, // Send the user ID in the request header
         },
@@ -114,7 +115,7 @@ const Team = () => {
     }
 
     try {
-      await axios.post("http://localhost:5000/api/create-team", {
+      await axios.post(`${host}/api/create-team`, {
         teamName,
         members: selectedMembers,
         teamLead,
@@ -141,7 +142,7 @@ const Team = () => {
     if (!window.confirm("Are you sure you want to delete this team?")) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/delete-team/${teamId}`);
+      await axios.delete(`${host}/api/delete-team/${teamId}`);
       alert("Team deleted successfully!");
       fetchTeams(); // Refresh the team list
     } catch (error) {

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./TeamLead.css";
+import { host } from "../utils/ApiRoutes";
 
 const TeamLeadView = () => {
   const navigate = useNavigate();
@@ -24,11 +25,11 @@ const TeamLeadView = () => {
       try {
         // Fetch teams where user is team lead
         const teamsResponse = await axios.get(
-          `http://localhost:5000/api/teamlead/teams/${storedUser.id}`
+          `${host}/api/teamlead/teams/${storedUser.id}`
         );
         
         // Fetch all users for member names
-        const usersResponse = await axios.get("http://localhost:5000/api/users");
+        const usersResponse = await axios.get(`${host}/api/users`);
         setUsers(usersResponse.data);
         
         setTeams(teamsResponse.data);
