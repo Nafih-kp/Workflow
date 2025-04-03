@@ -197,19 +197,11 @@ const TaskAnalyticsDashboard = () => {
     });
   
     // Add tasks table
-    doc.text('Project Tasks:', 14, doc.lastAutoTable.finalY + 15);
-    
-    const taskData = reportData.tasks.map(task => [
-      task.title,
-      task.priority,
-      task.status,
-      task.due_date ? new Date(task.due_date).toLocaleDateString() : '-'
-    ]);
     
     autoTable(doc, {
       startY: doc.lastAutoTable.finalY + 20,
-      head: [['Task', 'Priority', 'Status', 'Due Date']],
-      body: taskData,
+      
+      
       theme: 'grid',
       headStyles: { fillColor: [41, 128, 185] }
     });
@@ -219,8 +211,7 @@ const TaskAnalyticsDashboard = () => {
     const totalTasks = reportData.tasks.length;
     const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
     
-    doc.text(`Project Completion: ${completionRate}% (${completedTasks}/${totalTasks} tasks)`, 
-      14, doc.lastAutoTable.finalY + 15);
+    
   
     // Add a new page for user performance analytics
     doc.addPage();
@@ -286,8 +277,8 @@ const TaskAnalyticsDashboard = () => {
         doc.text('Projects Distribution:', 14, doc.lastAutoTable.finalY + 20);
         
         const projectsData = [
-          ['Assigned', userPerformanceData.reduce((sum, user) => sum + user.assigned_projects, 0)],
-          ['Completed', userPerformanceData.reduce((sum, user) => sum + user.completed_projects, 0)]
+          ['Assigned', userPerformanceData.reduce((sum, user) => user.assigned_projects, 0)],
+          ['Completed', userPerformanceData.reduce((sum, user) => user.completed_projects, 0)]
         ];
         
         autoTable(doc, {
@@ -387,7 +378,7 @@ const TaskAnalyticsDashboard = () => {
 
   return (
     <div className="analytics-dashboard">
-      <h1>Project Analytics Dashboard</h1>
+      <h1>Project Performance Dashboard</h1>
       
       {/* View Mode Selector */}
       <div className="view-selector">

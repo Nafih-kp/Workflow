@@ -56,7 +56,7 @@ function App() {
               <ul className="nav-links">
                 <li><Link to="/dashboard">Dashboard</Link></li>
                 {(user?.role === 'admin' || user?.role === 'hr') && (
-                  <li><Link to="/tasks">Task Analytics</Link></li>
+                  <li><Link to="/tasks">Performance stats</Link></li>
                 )} 
                 <li><Link to="/calendar">Calendar</Link></li>
                 

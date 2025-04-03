@@ -15,6 +15,7 @@ const Team = () => {
   const [users, setUsers] = useState([]);
   const [userTeamInfo, setUserTeamInfo] = useState({});
   const [hoveredUser, setHoveredUser] = useState(null);
+  const [selectedMember, setSelectedMember] = useState(""); // For the dropdown
 
   // Fetch current user and team data on component mount
   useEffect(() => {
@@ -87,11 +88,22 @@ const Team = () => {
     }
   };
   
-  // Handle selection of members
-  const handleMemberSelection = (id) => {
-    setSelectedMembers(prev =>
-      prev.includes(id) ? prev.filter(member => member !== id) : [...prev, id]
-    );
+  // Handle adding a member from the dropdown
+  const handleAddMember = () => {
+    if (selectedMember && !selectedMembers.includes(parseInt(selectedMember))) {
+      setSelectedMembers([...selectedMembers, parseInt(selectedMember)]);
+      setSelectedMember(""); // Reset the dropdown after adding
+    }
+  };
+
+  // Handle removing a member from the selected list
+  const handleRemoveMember = (id) => {
+    setSelectedMembers(selectedMembers.filter(memberId => memberId !== id));
+    
+    // If the removed member was the team lead, reset team lead
+    if (parseInt(teamLead) === id) {
+      setTeamLead("");
+    }
   };
 
   // Handle form submission
@@ -215,7 +227,7 @@ const Team = () => {
             />
           </div>
 
-          {/* Select Members Section */}
+          {/* Select Members Section with Dropdown */}
           <h3>Select Members</h3>
           {availableMembers.length === 0 ? (
             <div className="no-members-message">
@@ -227,30 +239,64 @@ const Team = () => {
               <p>Check the unified_relationships table to make sure proper relationships exist.</p>
             </div>
           ) : (
-            <ul className="member-selection-list">
-              {availableMembers.map((user) => (
-                <li key={user.id} className="member-list-item">
-                  <div 
-                    className="member-info"
-                    onMouseOver={() => handleMouseOver(user.id)}
-                    onMouseOut={handleMouseOut}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedMembers.includes(user.id)}
-                      onChange={() => handleMemberSelection(user.id)}
-                    />
-                    {user.name} - {user.role}
-                    </div>
-                    {/* Tooltip that appears on hover */}
-                    {hoveredUser === user.id && (
-                    <div className="user-team-tooltip">
-                      {renderUserTeamInfo(user.id)}
-                    </div>
-                    )}
-                </li>
-              ))}
-            </ul>
+            <div className="member-selection">
+              <div className="member-dropdown-container">
+                <select 
+                  value={selectedMember} 
+                  onChange={(e) => setSelectedMember(e.target.value)}
+                  className="member-dropdown"
+                >
+                  <option value="">Select a member</option>
+                  {availableMembers.map((user) => (
+                    // Only show members not already selected
+                    !selectedMembers.includes(user.id) && (
+                      <option key={user.id} value={user.id}>
+                        {user.name} - {user.role}
+                      </option>
+                    )
+                  ))}
+                </select>
+                <button 
+                  onClick={handleAddMember} 
+                  disabled={!selectedMember}
+                  className="add-member-btn"
+                >
+                  Add Member
+                </button>
+              </div>
+
+              {/* Display selected members */}
+              <div className="selected-members">
+                <h4>Selected Members:</h4>
+                {selectedMembers.length === 0 ? (
+                  <p>No members selected yet</p>
+                ) : (
+                  <ul className="selected-members-list">
+                    {selectedMembers.map((id) => {
+                      const member = availableMembers.find((u) => u.id === id);
+                      return member ? (
+                        <li key={id} className="selected-member-item">
+                          <div 
+                            className="member-info"
+                            onMouseOver={() => handleMouseOver(id)}
+                            onMouseOut={handleMouseOut}
+                          >
+                            <span>{member.name} - {member.role}</span>
+                            <button 
+                              onClick={() => handleRemoveMember(id)}
+                              className="remove-member-btn"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          {hoveredUser === id && renderUserTeamInfo(id)}
+                        </li>
+                      ) : null;
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
           )}
 
           {/* Select Team Lead Section */}
@@ -308,7 +354,7 @@ const Team = () => {
                     className="delete-btn"
                     style={{ backgroundColor: '#a70616', color: 'white' }}
                   >
-                    ❌ Delete
+                    Delete
                   </button>
                 </div>
                 <div className="team-details">
