@@ -252,7 +252,7 @@ const Team = () => {
                     // Only show members not already selected
                     !selectedMembers.includes(user.id) && (
                       <option key={user.id} value={user.id}>
-                        {user.name} - {user.role}
+                        {user.name}-{user.id}
                       </option>
                     )
                   ))}
@@ -282,7 +282,7 @@ const Team = () => {
                             onMouseOver={() => handleMouseOver(id)}
                             onMouseOut={handleMouseOut}
                           >
-                            <span>{member.name} - {member.role}</span>
+                            <span>{member.name}-{member.id}</span>
                             <button 
                               onClick={() => handleRemoveMember(id)}
                               className="remove-member-btn"
@@ -300,15 +300,21 @@ const Team = () => {
             </div>
           )}
 
+          
           {/* Select Team Lead Section */}
           <h3>Select Team Lead</h3>
           <select value={teamLead} onChange={(e) => setTeamLead(e.target.value)}>
             <option value="">Select a Team Lead</option>
             {selectedMembers.map((id) => {
               const member = availableMembers.find((u) => u.id === id);
-              return member ? <option key={id} value={id}>{member.name}</option> : null;
+              return member ? (
+                <option key={id} value={id}>
+                  {`${member.name}-${member.id}`}
+                </option>
+              ) : null;
             })}
           </select>
+
 
           {/* Create Team Button */}
           <button 
@@ -320,22 +326,30 @@ const Team = () => {
 
           {/* Display Summary */}
           <div>
-            <h3>Team Summary</h3>
-            <p><strong>Team Name:</strong> {teamName || "N/A"}</p>
-            <p>
-              <strong>Members:</strong> {
-                selectedMembers.map(id => {
-                  const member = availableMembers.find(u => u.id === id);
-                  return member ? member.name : "Unknown";
-                }).join(", ") || "None"
-              }
-            </p>
-            <p>
-              <strong>Team Lead:</strong> {
-                teamLead ? availableMembers.find(u => u.id === parseInt(teamLead))?.name || "Unknown" : "None"
-              }
-            </p>
-          </div>
+  <h3>Team Summary</h3>
+  <p><strong>Team Name:</strong> {teamName || "N/A"}</p>
+  <p>
+    <strong>Members:</strong>{" "}
+    {selectedMembers.length > 0
+      ? selectedMembers
+          .map((id) => {
+            const member = availableMembers.find((u) => u.id === id);
+            return member ? `${member.name}-${member.id}` : "Unknown";
+          })
+          .join(", ")
+      : "None"}
+  </p>
+  <p>
+    <strong>Team Lead:</strong>{" "}
+    {teamLead
+      ? (() => {
+          const lead = availableMembers.find((u) => u.id === parseInt(teamLead));
+          return lead ? `${lead.name}-${lead.id}` : "Unknown";
+        })()
+      : "None"}
+  </p>
+</div>
+
         </>
       )}
 
