@@ -46,7 +46,7 @@ const TeamLeadView = () => {
   const getMemberNames = (memberIds) => {
     return memberIds.split(",").map(id => {
       const user = users.find(u => u.id === parseInt(id));
-      return user ? user.name : `Unknown (${id})`;
+      return user ? `${user.name}-${id}` : `Unknown (ID: ${id})`;
     }).join(", ");
   };
 
@@ -67,7 +67,7 @@ const TeamLeadView = () => {
               <div key={team.id} className="team-card">
                 <h3>{team.team_name}</h3>
                 <div className="team-details">
-                  <p><strong>Team Lead:</strong> {currentUser.name}</p>
+                  <p><strong>Team Lead:</strong> {currentUser.name}-{currentUser.id}</p>
                   <p><strong>Members:</strong> {getMemberNames(team.members)}</p>
                 </div>
               </div>

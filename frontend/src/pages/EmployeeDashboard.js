@@ -30,34 +30,34 @@ const EmployeeDashboard = () => {
   useEffect(() => {
     if (!userId) return;
     
-    const fetchTeamsAndProjects = async () => {
-      try {
-        const headers = { userid: userId };
-        
-        // Fetch teams the employee is part of
-        const teamsResponse = await axios.get(`${host}/api/dash/teams`, { headers });
-        setTeams(teamsResponse.data);
-
-        // Fetch projects for each team
-        const projectsResponses = await Promise.all(
-          teamsResponse.data.map(team => 
-            axios.get(`${host}/api/dash/projects/${team.id}`, { headers })
-          )
-        );
-        
-        const projectsData = teamsResponse.data.reduce((acc, team, index) => ({
-          ...acc,
-          [team.id]: projectsResponses[index].data
-        }), {});
-        setTeamProjects(projectsData);
-      } catch (error) {
-        console.error("Error fetching teams and projects:", error);
-      }
-    };
-
     fetchTeamsAndProjects();
     fetchNotifications();
   }, [userId]);
+
+  const fetchTeamsAndProjects = async () => {
+    try {
+      const headers = { userid: userId };
+      
+      // Fetch teams the employee is part of
+      const teamsResponse = await axios.get(`${host}/api/dash/teams`, { headers });
+      setTeams(teamsResponse.data);
+
+      // Fetch projects for each team
+      const projectsResponses = await Promise.all(
+        teamsResponse.data.map(team => 
+          axios.get(`${host}/api/dash/projects/${team.id}`, { headers })
+        )
+      );
+      
+      const projectsData = teamsResponse.data.reduce((acc, team, index) => ({
+        ...acc,
+        [team.id]: projectsResponses[index].data
+      }), {});
+      setTeamProjects(projectsData);
+    } catch (error) {
+      console.error("Error fetching teams and projects:", error);
+    }
+  };
 
   const fetchNotifications = async () => {
     try {
@@ -106,6 +106,35 @@ const EmployeeDashboard = () => {
       });
   };
 
+  // Handle notification action (approve/reject)
+  const handleNotificationAction = (notificationId, projectId, action) => {
+    const headers = { userid: userId };
+    
+    axios.put(`${host}/api/dash/projects/${projectId}/completion-request/${action}`, 
+      { notificationId }, 
+      { headers }
+    )
+      .then(response => {
+        setSuccessMessage(`Project completion request ${action}d successfully!`);
+        
+        // Refresh notifications
+        fetchNotifications();
+          
+        // Refresh all team projects
+        fetchTeamsAndProjects();
+          
+        setTimeout(() => setSuccessMessage(null), 3000);
+      })
+      .catch(error => {
+        console.error("Error handling notification:", error);
+        setErrors(prev => ({ 
+          ...prev, 
+          api: `Failed to ${action} request: ${error.response ? error.response.data.error : error.message}`
+        }));
+        setTimeout(() => setErrors(prev => ({ ...prev, api: null })), 3000);
+      });
+  };
+
   const toggleProjectDetails = (projectId) => {
     setExpandedProjectId(prev => prev === projectId ? null : projectId);
   };
@@ -119,10 +148,24 @@ const EmployeeDashboard = () => {
     }
   };
 
+  // Parse notification content
+  const parseNotificationContent = (contentString) => {
+    try {
+      return JSON.parse(contentString);
+    } catch (e) {
+      console.error("Error parsing notification content:", e);
+      return { message: contentString };
+    }
+  };
+
+  // Filter notifications for completion requests
+  const completionRequestNotifications = notifications.filter(
+    notification => notification.type === 'completion_request' && notification.status === 'pending'
+  );
+
   return (
     <div className="dashboard">
       <h1>Employee Dashboard</h1>
-      <h2>Your Role: {userRole}</h2>
       
       {successMessage && (
         <div className="success-message">
@@ -136,6 +179,42 @@ const EmployeeDashboard = () => {
         </div>
       )}
 
+      {/* Pending Notifications Section */}
+      {completionRequestNotifications.length > 0 && (
+        <div className="notifications-section">
+          <h3>Pending Approval Requests</h3>
+          <div className="notifications-list">
+            {completionRequestNotifications.map(notification => {
+              const content = parseNotificationContent(notification.content);
+              return (
+                <div key={notification.id} className="notification-item">
+                  <div className="notification-content">
+                    <p>{content.message}</p>
+                    <p className="notification-meta">
+                      Requested by: {notification.action_by_name || 'Unknown'}
+                    </p>
+                  </div>
+                  <div className="notification-actions">
+                    <button 
+                      className="approve-btn"
+                      onClick={() => handleNotificationAction(notification.id, content.projectId, 'approve')}
+                    >
+                      Approve
+                    </button>
+                    <button 
+                      className="reject-btn"
+                      onClick={() => handleNotificationAction(notification.id, content.projectId, 'reject')}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <h3>Your Assigned Teams</h3>
       {teams.length === 0 ? (
         <div className="no-teams-message">
@@ -146,7 +225,7 @@ const EmployeeDashboard = () => {
           {teams.map(team => (
             <div className="stat-card" key={team.id}>
               <h3>{team.team_name}</h3>
-              <p>Team Lead: {team.teamLeadName || 'Not assigned'}</p>
+              <p>Team Lead: {team.teamLeadName || 'Not assigned'} {team.teamLeadId && `(ID: ${team.teamLeadId})`}</p>
 
               <div className="projects-list">
                 {teamProjects[team.id] && teamProjects[team.id].length > 0 ? (
